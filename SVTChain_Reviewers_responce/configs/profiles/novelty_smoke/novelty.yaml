@@ -1,0 +1,11 @@
+{
+  "schema_version": "objective3.novelty.v1",
+  "profile_name": "dc_jpf_rmpc_smoke",
+  "proposed_case": "C10_DC_JOINT_RISK_P2P",
+  "digital_case": "C12_RISK_DIGITAL_TESTBED",
+  "method_label": "DC-JPF-RMPC",
+  "classification": "smoke_not_research_evidence",
+  "independent_provenance_review_required": true,
+  "max_control_intervals": 16,
+  "window_start_hour": 8
+}

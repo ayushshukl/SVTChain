@@ -1,0 +1,14 @@
+{
+  "schema_version": "objective3.config.v1",
+  "project_seed": 20260812,
+  "timezone": "America/Los_Angeles",
+  "mode": "prototype_15min",
+  "slot_minutes": 15,
+  "horizon_slots": 2,
+  "evaluation_days": 1,
+  "scenario_seeds": [
+    20260812
+  ],
+  "numeric_tolerance": 1e-08,
+  "currency": "USD"
+}

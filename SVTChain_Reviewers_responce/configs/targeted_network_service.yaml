@@ -1,0 +1,20 @@
+{
+  "schema_version": "svtchain.chronological-service.v1",
+  "binding_config": "configs/reviewer_revision_network.yaml",
+  "base_network": "configs/network.yaml",
+  "seed": 20260812,
+  "scored_start": "2019-01-01T00:00:00-08:00",
+  "scored_days": 30,
+  "replay_start": "2019-01-25T22:15:00-08:00",
+  "replay_end_exclusive": "2019-01-26T19:15:00-08:00",
+  "stress_start": "2019-01-26T11:15:00-08:00",
+  "stress_end_exclusive": "2019-01-26T12:45:00-08:00",
+  "derated_branch_limits_a": {"L12": 16.0, "L23": 14.0, "L34": 12.0, "L45": 11.0},
+  "search_thermal_reserve_a": 0.05,
+  "cap_site": "MG1",
+  "cap_levels_kw": [3000, 420, 330, 260],
+  "site_power_factor_lagging": 0.95,
+  "service_tolerance_kwh": 0.000001,
+  "closure_tolerance_kwh": 1e-9,
+  "maximum_closure_steps": 30
+}

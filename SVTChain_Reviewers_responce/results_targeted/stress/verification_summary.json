@@ -1,0 +1,36 @@
+{
+  "distinct_active_seed_and_origin_pairs": 1434,
+  "eligible_c4_c10_pairs": 80,
+  "inherited_rows": 240,
+  "interpretation": "Each intervention repeats the same seed. Counts are repeated observations.",
+  "largest_archive_export_delta": 5.684341886080802e-14,
+  "original_rows_compared_with_paired_exports": 280,
+  "rerun_backoff_events": 0,
+  "rerun_c10_rows": 40,
+  "rerun_counts": {
+    "ac_states": 11520,
+    "archive_session_pv_file_digest_equal": 40,
+    "dual_simplex_retry_origins": 0,
+    "interval_mg_rows": 57600,
+    "lp_origins": 5686,
+    "parent_hash_matches_shared": 4,
+    "same_service_outcome": 40,
+    "session_count": 668,
+    "shared_active_origins": 5684,
+    "structured_hash_matches_shared": 4307,
+    "trades_reconciled": 9188
+  },
+  "rerun_maxima": {
+    "max_abs_balance_error_kwh": 2.220446049250313e-16,
+    "max_abs_power_flow_error_kwh": 8.793020370999235e-08,
+    "max_abs_pv_input_diff_kwh": 0.0,
+    "max_abs_quanta_error_mwh": 0.5,
+    "max_abs_session_input_diff_kwh": 0.0,
+    "max_abs_structured_ev_expected_diff_kwh_shared": 6.319389456166391e-13
+  },
+  "rerun_metrics_recomputed_per_case": 57,
+  "reruns_passing_eligibility_gates": 30,
+  "reruns_passing_verification": 40,
+  "schema_version": "objective3.stress-verification.v1",
+  "total_c4_c10_pairs": 140
+}

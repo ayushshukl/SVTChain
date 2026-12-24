@@ -1,0 +1,19 @@
+{
+  "schema_version": "objective3.scenarios.v1",
+  "microgrids": ["MG1", "MG2", "MG3", "MG4", "MG5"],
+  "acn_pool_mapping": {
+    "MG1": "California_Garage_01",
+    "MG2": "California_Garage_02",
+    "MG3": "LIGO_01",
+    "MG4": "N_Wilson_Garage_01",
+    "MG5": "S_Wilson_Garage_01"
+  },
+  "pv_capacity_kw": {"MG1": 12.0, "MG2": 10.0, "MG3": 8.0, "MG4": 14.0, "MG5": 9.0},
+  "strict_complete_session_window": true,
+  "stress": {
+    "pv_scale": [1.0, 0.9, 0.8],
+    "ev_scale": [1.0, 1.1, 1.2],
+    "named": ["normal", "midday_cloud_drop", "rapid_ramp", "high_surplus", "arrival_burst", "early_departure", "pcc_stress", "tie_congestion", "high_loading", "line_outage", "low_pv_high_ev", "forecast_error_congestion", "ev_surge_low_pv", "outage_forecast_error"]
+  }
+}
+

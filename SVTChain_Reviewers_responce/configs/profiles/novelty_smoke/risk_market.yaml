@@ -1,0 +1,11 @@
+{
+  "schema_version": "objective3.risk-market.v1",
+  "mpc_consistent_trade_caps": true,
+  "minimum_seller_confidence": 0.8,
+  "minimum_buyer_confidence": 0.7,
+  "conservative_seller_quantile": 0.1,
+  "conservative_buyer_quantile": 0.9,
+  "role_lookahead_steps": 4,
+  "uncertainty_premium_rate": 0.002,
+  "maximum_uncertainty_premium_usd_per_kwh": 0.03
+}

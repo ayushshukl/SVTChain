@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "objective3-forecast-trading"
+version = "1.0.0"
+description = "Causal forecast-aware receding-horizon EV-PV microgrid energy trading research pipeline"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+  "numpy==2.3.5",
+  "pandas==2.3.3",
+  "scipy==1.16.3",
+  "scikit-learn==1.9.0",
+  "matplotlib==3.10.9",
+  "requests==2.34.0",
+  "statsmodels==0.14.6",
+  "tabulate==0.9.0",
+]
+
+[project.optional-dependencies]
+iot = ["paho-mqtt==2.1.0"]
+blockchain = ["web3==7.16.0", "py-solc-x==2.0.4"]
+test = ["pytest==8.4.2"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
+addopts = "-ra"
