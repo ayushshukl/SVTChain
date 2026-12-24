@@ -1,0 +1,23 @@
+# Generated caches and private execution settings.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+.DS_Store
+# Restored raw data are private by default. Allow only the four released support files.
+/datasets/ACN-Data-Static/*
+!/datasets/ACN-Data-Static/README.md
+/datasets/NREL_NSRDB/*
+!/datasets/NREL_NSRDB/NSRDB_VariableMap.txt
+!/datasets/NREL_NSRDB/download_nsrdb_sample.py
+!/datasets/NREL_NSRDB/nsrdb_data_query_caltech_pasadena_redacted.json
+/datasets/Floating_Solar_PV/
+/datasets/India_SolarPowerGeneration/

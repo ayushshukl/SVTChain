@@ -1,0 +1,4 @@
+common_trade_suffix,c10_sent_kwh,c12_sent_kwh,c10_received_kwh,c12_received_kwh,sent_mwh_c12_minus_c10,received_mwh_c12_minus_c10,loss_mwh_c12_minus_c10,seller_credit_microcurrency_c12_minus_c10,network_charge_microcurrency_c12_minus_c10,buyer_payment_microcurrency_c12_minus_c10
+20190107T191500Z-T000001,0.4915925,0.4915925,0.4915925,0.4915925,-1,-1,0,0,0,0
+20190107T200000Z-T000004,0.3205925,0.3205925,0.3205925,0.3205925,-1,-1,0,0,0,0
+20190124T191500Z-T000001,0.5739125,0.5739125,0.5739125,0.5739125,-1,-1,0,0,0,0

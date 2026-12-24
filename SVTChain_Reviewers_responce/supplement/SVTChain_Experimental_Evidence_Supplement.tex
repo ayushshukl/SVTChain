@@ -1,0 +1,3797 @@
+\documentclass[10pt,a4paper,landscape]{article}
+\usepackage[left=16mm,right=16mm,top=13mm,bottom=13mm,includefoot]{geometry}
+\usepackage{amsmath,booktabs,longtable,array}
+\usepackage{microtype}
+\usepackage{needspace}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\hypersetup{pdftitle={SVTChain: Supplementary Material},pdfauthor={Ashish Pandey et al.}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{3em}
+\setlength{\LTpre}{4pt}
+\setlength{\LTpost}{5pt}
+\setlength{\LTcapwidth}{0.93\textwidth}
+\setcounter{tocdepth}{1}
+\makeatletter
+\renewcommand*\l@section{\@dottedtocline{1}{0em}{3em}}
+\makeatother
+\renewcommand{\arraystretch}{1.04}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thesection}{S\arabic{section}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize SVTChain $\mid$ Supplementary Material}
+\fancyhead[R]{\footnotesize IEEE Internet of Things Journal}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\headheight}{13pt}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Supplementary Material}\par\vspace{4pt}
+{\Large SVTChain: IoT-Enabled Risk-Aware Peer-to-Peer Energy Trading and\par
+Auditable Delivered-Energy Settlement for EV--PV Microgrids}\par\vspace{4pt}
+{\small Companion to manuscript IoT-75114-2026}
+\end{center}
+This material complements the experimental methodology and results in the article.
+It reports configuration settings, detailed site--horizon metrics, sensitivity
+and paired comparisons, network verification, native-time public-data replays,
+digital execution, and settlement disturbance results. Table numbers are
+local to this supplement. Evidence paths are relative to the SVTChain project
+root; the numerical tables are embedded in this standalone LaTeX source.
+Current experiment artifacts in \path{results_reviewer_revision/} and
+\path{results_targeted/} are used in preference to historical exports.
+The archived operational records remain the basis of the preserved runs.
+\textbf{Scope.} All physical endpoints are software emulations. Nominal MQTT,
+IPFS and Besu service execution is distinct from the virtual-clock fault and
+receipt simulations. Neither the public-data replays nor the disturbance
+campaigns constitute a co-metered installation, hardware-in-the-loop trial,
+or field validation.
+\tableofcontents
+\clearpage
+
+\Needspace{6\baselineskip}\section{Configuration, data provenance and evaluation protocol}
+
+The main evaluation uses 30 days of 15-min intervals (2880 intervals and 14,400 site--interval decisions per principal case). The data audit accepts 298 of 300 ACN source files. Independent NSRDB irradiance profiles are scaled to the five logical PV capacities. Recorded EV delivered energy is a retrospective proxy for required energy; arrivals are rounded inward to the next complete interval and departures to the previous boundary. Historical and scored source sessions are separated before calendar resampling. Matched comparisons use the same underlying EV/PV realisations and stated case controls. Exact equality of every stochastic draw between historical and corrected C10 runs was not established (S4).
+
+\Needspace{12\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{configs/base.yaml}; \path{configs/probabilistic_forecasting.yaml}; \path{configs/risk_scheduler.yaml}; \path{configs/risk_market.yaml}; \path{configs/iot.yaml}; \path{configs/blockchain.yaml}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}L{3.0cm}L{10.8cm}L{10.5cm}@{}}
+
+\caption{Reference operating and software configuration.}\\
+
+\toprule
+Component & Settings & Role / qualification\\
+\midrule\endfirsthead
+
+\multicolumn{3}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Component & Settings & Role / qualification\\
+\midrule\endhead
+
+\midrule\multicolumn{3}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+Calendar and capacities & Pacific local time; 15 min; 30 days; MG1--MG5: 12, 10, 8, 14, 9 kW PV & Five logical zones, not five field-installed sites.\\
+
+Tariff & 0.12 off-peak, 0.18 (08:00--16:00), 0.28 (16:00--21:00) USD/kWh & Local Pacific tariff boundaries.\\
+
+Forecast & Pooled residual quantiles 0.1, 0.5, 0.9; nominal coverage 0.90; PV training 180 d, EV 270 d; calibration 45 d PV, 90 d EV & Ridge/persistence candidates; conformal calibration; decision-weighted pinball, with PV overforecast and EV underforecast multiplier 2.\\
+
+Scenario MPC & 8 slots, 30 scenarios, CVaR confidence 0.95, weight 0.25; first-stage nonanticipativity & SciPy HiGHS LP, 10 s time limit; $10^{-7}$ kWh feasibility tolerance; grid and exchange caps 30 and 20 kW/site.\\
+
+Objective weights & Peak 0.1/kW, stability 0.01/kWh, unmet 10,000/kWh, curtailment 0.02/kWh, future EV slack 1/kWh, network use 0.01/kWh & Unmet energy is strongly penalised, not declared impossible. Risk sensitivities vary one setting at a time.\\
+
+Role caps and pricing & Seller confidence 0.8, buyer 0.7; quantiles 0.1 and 0.9; 4-step role lookahead; premium rate 0.002; cap 0.03 USD/kWh & Conservative executable caps and bounded uncertainty premium.\\
+
+Data / runtime & Python 3.12.16; deterministic seed 20260812; ten seeds 20260812--20260821 & Pinned dependencies in \path{requirements.lock}; use the same inputs and settings for matched comparisons.\\
+
+Digital execution & MQTT QoS 1; Kubo/IPFS; 15 interval records per batch; four Besu QBFT validators; chain ID 1337 & Software-emulated endpoints; accelerated logical clock; real nominal services.\\
+
+\end{longtable}\endgroup
+
+\noindent\textbf{Parameter rationale.} The quarter-hour grid connects forecast, control and settlement on a common cadence; eight slots provide a two-hour look-ahead. Historical training and calibration windows separate fitting from calibration; the coverage target and decision-weighted loss define the respective reliability and asymmetric scheduling-cost objectives. The CVaR level 0.95 targets the upper loss tail, its weight controls the risk contribution, and scenario count controls sampled uncertainty and computational effort. Table S22 reports the ten one-factor risk settings (weights 0--1, levels 0.90--0.99 and scenario counts 10--50). At the reference weight and level, 10, 20, 30 and 50 scenarios require mean optimiser times of 14.620, 29.341, 41.239 and 71.434 ms, respectively, in the archived study. The 30-scenario setting is an intermediate reference design, not a demonstrated minimum-cost or globally optimal choice.
+
+The capacity limits and asymmetric confidence thresholds define the tested service and conservative trade eligibility conditions. The unmet-energy penalty strongly prioritises charging without ruling out unmet demand, while the bounded premium limits its monetary effect. MQTT QoS 1 motivates duplicate handling and batching reduces the frequency of commitments. Horizon, calibration windows, thresholds, penalty values and batch policy are declared experimental design settings, not independently optimised hyperparameters. Configuration references and further design qualifications are in \path{docs/reviewer_package/parameter_rationale.md}. Power is in kW; interval energy is in kWh (15 min = 0.25 h in the reference case). Settlement uses integer mWh and distinguishes proposed, approved, sent, received and lost energy.
+
+\Needspace{11\baselineskip}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}L{2cm}L{22cm}@{}}
+
+\caption{Principal case definitions.}\\
+
+\toprule
+Case & Method / purpose\\
+\midrule\endfirsthead
+
+\multicolumn{2}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Case & Method / purpose\\
+\midrule\endhead
+
+\midrule\multicolumn{2}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+C1 & Reactive P2P reference.\\
+
+C4 & Deterministic controller with point forecasts.\\
+
+C8 & Probabilistic forecast control.\\
+
+C9 & Scenario-CVaR MPC with physical market caps.\\
+
+C10 & Scenario-CVaR MPC with MPC-consistent caps and risk-aware trade interface.\\
+
+C11 & Future-information oracle; not a deployable controller.\\
+
+C12 & Digital-testbed execution of the C10 workflow.\\
+
+\end{longtable}\endgroup
+
+Eligible comparisons require reliability, deadline, energy conservation, PV, network and settlement checks. The 140 stress pairs comprise 14 conditions and ten seeds (280 controller runs); 40 corrected C10 runs replace their earlier counterparts. The nominal 30-day result must not be treated as a sample of 30 independent scenarios. Thirty matched normal days and ten three-day seed-level units are reported separately. The rare-arrival diagnostic is independent of operational scheduling.
+
+\Needspace{6\baselineskip}\section{Probabilistic forecast calibration}
+
+The 80 cells below are all combinations of five sites, eight horizons, and two targets. Nominal coverage is 0.90; empirical coverage is the fraction of observations contained in the calibrated interval. Widths measure the mean upper-minus-lower interval in kW. The EV and PV mean coverages are 0.9260 and 0.9502, and mean widths are 1.1317 and 2.0178 kW. Frequent zero EV demand makes coverage alone insufficient as a measure of arrival detection.
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/reference/intermediate/probabilistic_coverage.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrr@{}}
+
+\caption{Complete main-study probabilistic coverage and width grid (80 target--site--horizon cells).}\\
+
+\toprule
+Site & $h$ & EV rows & EV coverage & EV width (kW) & PV rows & PV coverage & PV width (kW)\\
+\midrule\endfirsthead
+
+\multicolumn{8}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Site & $h$ & EV rows & EV coverage & EV width (kW) & PV rows & PV coverage & PV width (kW)\\
+\midrule\endhead
+
+\midrule\multicolumn{8}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+MG1 & 1 & 2,879 & 0.9489 & 0.0000 & 2,879 & 0.8892 & 0.5726\\
+
+MG1 & 2 & 2,878 & 0.9156 & 0.0000 & 2,878 & 0.9072 & 1.0660\\
+
+MG1 & 3 & 2,877 & 0.8832 & 0.3812 & 2,877 & 0.9214 & 1.4517\\
+
+MG1 & 4 & 2,876 & 0.8609 & 1.7374 & 2,876 & 0.9287 & 1.8703\\
+
+MG1 & 5 & 2,875 & 0.8539 & 2.0843 & 2,875 & 0.9437 & 2.2671\\
+
+MG1 & 6 & 2,874 & 0.8497 & 2.0218 & 2,874 & 0.9610 & 2.6445\\
+
+MG1 & 7 & 2,873 & 0.8517 & 1.9763 & 2,873 & 0.9645 & 3.0057\\
+
+MG1 & 8 & 2,872 & 0.8604 & 1.9290 & 2,872 & 0.9708 & 3.3554\\
+
+MG2 & 1 & 2,879 & 0.9802 & 0.0000 & 2,879 & 0.9073 & 0.5369\\
+
+MG2 & 2 & 2,878 & 0.9670 & 0.0000 & 2,878 & 0.9222 & 1.0025\\
+
+MG2 & 3 & 2,877 & 0.9541 & 0.0000 & 2,877 & 0.9413 & 1.4352\\
+
+MG2 & 4 & 2,876 & 0.9465 & 1.1188 & 2,876 & 0.9551 & 1.8472\\
+
+MG2 & 5 & 2,875 & 0.9353 & 1.3314 & 2,875 & 0.9694 & 2.2375\\
+
+MG2 & 6 & 2,874 & 0.9301 & 1.2174 & 2,874 & 0.9774 & 2.6076\\
+
+MG2 & 7 & 2,873 & 0.9290 & 1.1195 & 2,873 & 0.9798 & 2.9618\\
+
+MG2 & 8 & 2,872 & 0.9307 & 0.9656 & 2,872 & 0.9822 & 3.3063\\
+
+MG3 & 1 & 2,879 & 0.9698 & 0.0000 & 2,879 & 0.9215 & 0.5287\\
+
+MG3 & 2 & 2,878 & 0.9496 & 0.0000 & 2,878 & 0.9475 & 0.9888\\
+
+MG3 & 3 & 2,877 & 0.9294 & 0.0000 & 2,877 & 0.9593 & 1.4141\\
+
+MG3 & 4 & 2,876 & 0.9131 & 0.9954 & 2,876 & 0.9798 & 1.8179\\
+
+MG3 & 5 & 2,875 & 0.9245 & 1.9506 & 2,875 & 0.9857 & 2.1990\\
+
+MG3 & 6 & 2,874 & 0.9165 & 2.1688 & 2,874 & 0.9889 & 2.5608\\
+
+MG3 & 7 & 2,873 & 0.9161 & 2.3747 & 2,873 & 0.9927 & 2.9100\\
+
+MG3 & 8 & 2,872 & 0.9112 & 2.5003 & 2,872 & 0.9944 & 3.2501\\
+
+MG4 & 1 & 2,879 & 0.9739 & 0.0000 & 2,879 & 0.8892 & 0.6683\\
+
+MG4 & 2 & 2,878 & 0.9580 & 0.0000 & 2,878 & 0.9072 & 1.2440\\
+
+MG4 & 3 & 2,877 & 0.9444 & 0.0000 & 2,877 & 0.9162 & 1.6711\\
+
+MG4 & 4 & 2,876 & 0.9318 & 0.0000 & 2,876 & 0.9207 & 2.0304\\
+
+MG4 & 5 & 2,875 & 0.9057 & 1.4499 & 2,875 & 0.9283 & 2.3377\\
+
+MG4 & 6 & 2,874 & 0.9040 & 1.4163 & 2,874 & 0.9374 & 2.6742\\
+
+MG4 & 7 & 2,873 & 0.9067 & 1.3035 & 2,873 & 0.9471 & 3.0410\\
+
+MG4 & 8 & 2,872 & 0.9049 & 1.1360 & 2,872 & 0.9568 & 3.3968\\
+
+MG5 & 1 & 2,879 & 0.9680 & 0.0000 & 2,879 & 0.9156 & 0.5330\\
+
+MG5 & 2 & 2,878 & 0.9486 & 0.0000 & 2,878 & 0.9378 & 0.9961\\
+
+MG5 & 3 & 2,877 & 0.9315 & 0.7053 & 2,877 & 0.9513 & 1.4254\\
+
+MG5 & 4 & 2,876 & 0.9225 & 1.8848 & 2,876 & 0.9691 & 1.8336\\
+
+MG5 & 5 & 2,875 & 0.9555 & 2.9402 & 2,875 & 0.9798 & 2.2197\\
+
+MG5 & 6 & 2,874 & 0.9402 & 2.8382 & 2,874 & 0.9833 & 2.5855\\
+
+MG5 & 7 & 2,873 & 0.9492 & 2.8250 & 2,873 & 0.9878 & 2.9367\\
+
+MG5 & 8 & 2,872 & 0.9666 & 2.8980 & 2,872 & 0.9885 & 3.2794\\
+
+\end{longtable}\endgroup
+
+\subsection{Point-forecast horizon sensitivity}
+
+The archived deterministic point-forecast sensitivity uses the main test window and reports errors by target and horizon. Its interval coverage is from the deterministic forecast study, not the calibrated scenario coverage in the preceding table.
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results/intermediate/forecast_horizon_sensitivity.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrr@{}}
+
+\caption{Archived point-forecast horizon sensitivity.}\\
+
+\toprule
+Target & $h$ & Samples & MAE (kW) & RMSE (kW) & Bias (kW) & Interval coverage\\
+\midrule\endfirsthead
+
+\multicolumn{7}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Target & $h$ & Samples & MAE (kW) & RMSE (kW) & Bias (kW) & Interval coverage\\
+\midrule\endhead
+
+\midrule\multicolumn{7}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+ev kw & 1 & 14,395 & 0.2266 & 0.7142 & 0.0673 & 0.8311\\
+
+ev kw & 2 & 14,390 & 0.3842 & 1.0305 & 0.0485 & 0.8493\\
+
+ev kw & 3 & 14,385 & 0.5594 & 1.2906 & 0.1123 & 0.8304\\
+
+ev kw & 4 & 14,380 & 0.6954 & 1.5137 & 0.2147 & 0.7748\\
+
+ev kw & 5 & 14,375 & 0.6808 & 1.4462 & 0.1651 & 0.8111\\
+
+ev kw & 6 & 14,370 & 0.7075 & 1.5217 & 0.1706 & 0.8224\\
+
+ev kw & 7 & 14,365 & 0.7661 & 1.6135 & 0.2020 & 0.8136\\
+
+ev kw & 8 & 14,360 & 0.6425 & 1.3862 & 0.0733 & 0.8620\\
+
+pv kw & 1 & 14,395 & 0.1551 & 0.3994 & 0.0455 & 0.8793\\
+
+pv kw & 2 & 14,390 & 0.1964 & 0.4839 & 0.0488 & 0.8837\\
+
+pv kw & 3 & 14,385 & 0.2237 & 0.5222 & 0.0627 & 0.8907\\
+
+pv kw & 4 & 14,380 & 0.2514 & 0.5625 & 0.0793 & 0.8972\\
+
+pv kw & 5 & 14,375 & 0.2746 & 0.5832 & 0.1041 & 0.9005\\
+
+pv kw & 6 & 14,370 & 0.2985 & 0.6267 & 0.1328 & 0.9054\\
+
+pv kw & 7 & 14,365 & 0.3208 & 0.6710 & 0.1623 & 0.8961\\
+
+pv kw & 8 & 14,360 & 0.3311 & 0.6939 & 0.1715 & 0.9160\\
+
+\end{longtable}\endgroup
+
+\Needspace{6\baselineskip}\section{Rare EV-arrival forecasting diagnostic}
+
+An event is the first full eligible charging slot of an accepted session. Native source IDs and dates are partitioned before bootstrap sampling: 150 training, 25 calibration, 28 threshold-selection and 92 test source IDs, with three quarantined records. On the test window, 154 arrival slots generate 1232 positive forecast labels across eight horizons (1.071\% of 115,020 labels per policy). Origin-or-earlier features prevent access to future arrivals. The chronological training, calibration, threshold tuning and untouched testing blocks do not overlap in target labels. Training begins on 6 May 2018, calibration on 2 November 2018, threshold tuning on 2 December 2018 and testing on 1 January 2019; the test ends on 30 January 2019. The first target is offset from its block start by the corresponding horizon.
+
+LEG: legacy HGB with fixed 0.5 threshold; SC: seasonal climatology with Platt calibration; BLOG: balanced logistic regression with Platt calibration; BRF: balanced random forest with Platt calibration; BHGB: balanced histogram gradient boosting with Platt calibration; VSP: validation-selected policy (BLOG at 15 min and BRF at 30--120 min). The candidates use an 18-value threshold grid from 0.005 to 0.70; selection maximises validation F1, then recall, then minimises Brier score. Platt calibration is fitted separately. HGB uses 60 iterations, maximum 15 leaves and minimum 20 samples/leaf; RF uses 50 trees, depth 10 and minimum 8 samples/leaf. Seasonal smoothing is 8. The probability calibration and threshold tuning blocks each last 30 days; the training block lasts 180 days.
+
+\Needspace{12\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_reviewer_revision/ev_forecasting/ev_event_split_audit.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrr@{}}
+
+\caption{Chronological split counts by forecast horizon.}\\
+
+\toprule
+Step & Train rows & Train events & Cal. rows & Cal. events & Tune rows & Tune events & Test rows & Test events\\
+\midrule\endfirsthead
+
+\multicolumn{9}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Step & Train rows & Train events & Cal. rows & Cal. events & Tune rows & Tune events & Test rows & Test events\\
+\midrule\endhead
+
+\midrule\multicolumn{9}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+1 & 86,395 & 1,058 & 14,395 & 146 & 14,395 & 140 & 14,395 & 154\\
+
+2 & 86,390 & 1,058 & 14,390 & 146 & 14,390 & 140 & 14,390 & 154\\
+
+3 & 86,385 & 1,058 & 14,385 & 146 & 14,385 & 140 & 14,385 & 154\\
+
+4 & 86,380 & 1,058 & 14,380 & 146 & 14,380 & 140 & 14,380 & 154\\
+
+5 & 86,375 & 1,058 & 14,375 & 146 & 14,375 & 140 & 14,375 & 154\\
+
+6 & 86,370 & 1,058 & 14,370 & 146 & 14,370 & 140 & 14,370 & 154\\
+
+7 & 86,365 & 1,058 & 14,365 & 146 & 14,365 & 140 & 14,365 & 154\\
+
+8 & 86,360 & 1,058 & 14,360 & 146 & 14,360 & 140 & 14,360 & 154\\
+
+\end{longtable}\endgroup
+
+\Needspace{10\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_reviewer_revision/ev_forecasting/ev_event_metrics_aggregate.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrrrr@{}}
+
+\caption{Aggregate confusion and calibration metrics on identical held-out keys.}\\
+
+\toprule
+Policy & TP & FP & FN & TN & Precision & Recall & F1 & Brier & Mean prob. & CITL & ECE\\
+\midrule\endfirsthead
+
+\multicolumn{12}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Policy & TP & FP & FN & TN & Precision & Recall & F1 & Brier & Mean prob. & CITL & ECE\\
+\midrule\endhead
+
+\midrule\multicolumn{12}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+BHGB & 390 & 5,238 & 842 & 108,550 & 0.0693 & 0.3166 & 0.1137 & 0.010439 & 0.010238 & -0.000473 & 0.001015\\
+
+VSP & 185 & 2,059 & 1,047 & 111,729 & 0.0824 & 0.1502 & 0.1064 & 0.010450 & 0.010198 & -0.000513 & 0.000951\\
+
+BRF & 186 & 2,094 & 1,046 & 111,694 & 0.0816 & 0.1510 & 0.1059 & 0.010449 & 0.010221 & -0.000490 & 0.001214\\
+
+BLOG & 348 & 10,928 & 884 & 102,860 & 0.0309 & 0.2825 & 0.0556 & 0.010469 & 0.009768 & -0.000943 & 0.001879\\
+
+SC & 128 & 3,808 & 1,104 & 109,980 & 0.0325 & 0.1039 & 0.0495 & 0.010567 & 0.010256 & -0.000455 & 0.000665\\
+
+LEG & 16 & 22 & 1,216 & 113,766 & 0.4211 & 0.0130 & 0.0252 & 0.010610 & 0.012927 & 0.002216 & 0.004634\\
+
+\end{longtable}\endgroup
+
+\Needspace{10\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_reviewer_revision/ev_forecasting/ev_event_metrics_aggregate.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrr@{}}
+
+\caption{Aggregate macro-averaged event metrics (equal weight to each site--horizon cell).}\\
+
+\toprule
+Policy & Macro precision & Macro recall & Macro F1 & Macro Brier & Macro ECE\\
+\midrule\endfirsthead
+
+\multicolumn{6}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Policy & Macro precision & Macro recall & Macro F1 & Macro Brier & Macro ECE\\
+\midrule\endhead
+
+\midrule\multicolumn{6}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+BHGB & 0.068894 & 0.309566 & 0.103697 & 0.010439 & 0.006807\\
+
+VSP & 0.053758 & 0.126319 & 0.071025 & 0.010450 & 0.006761\\
+
+BRF & 0.056374 & 0.126339 & 0.073077 & 0.010449 & 0.006956\\
+
+BLOG & 0.043937 & 0.290846 & 0.054861 & 0.010469 & 0.005933\\
+
+SC & 0.028606 & 0.086990 & 0.042595 & 0.010567 & 0.003902\\
+
+LEG & 0.087500 & 0.012500 & 0.021667 & 0.010610 & 0.009334\\
+
+\end{longtable}\endgroup
+
+Brier score is $N^{-1}\sum_i(p_i-y_i)^2$; calibration-in-the-large (CITL) is $\overline p-\overline y$. ECE is the sample-weighted mean absolute gap between mean probability and observed frequency in the declared bins. VSP increases true positives from 16 to 185 and false positives from 22 to 2059. Precision falls from 0.4211 to 0.0824, while recall increases from 0.0130 to 0.1502 and F1 from 0.0252 to 0.1064. Although BHGB has higher test F1, it was not chosen after inspecting test results. This remains a diagnostic; it does not change the C8--C12 schedules.
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_reviewer_revision/ev_forecasting/ev_event_validation_thresholds.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrrr@{}}
+
+\caption{Full candidate-specific validation thresholds and calibration parameters (40 rows).}\\
+
+\toprule
+Policy & $h$ & Threshold & Platt intercept & Platt coeff. & Cal. Brier before & Cal. Brier after & Tune precision & Tune recall & Tune F1 & Tune Brier\\
+\midrule\endfirsthead
+
+\multicolumn{11}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Policy & $h$ & Threshold & Platt intercept & Platt coeff. & Cal. Brier before & Cal. Brier after & Tune precision & Tune recall & Tune F1 & Tune Brier\\
+\midrule\endhead
+
+\midrule\multicolumn{11}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+LEG & 1 & 0.500 & 0.00000 & 1.00000 & 0.011134 & 0.011134 & 0.0000 & 0.0000 & 0.0000 & 0.009923\\
+
+SC & 1 & 0.020 & -3.46063 & 0.20016 & 0.012930 & 0.010037 & 0.0541 & 0.1857 & 0.0837 & 0.009593\\
+
+BLOG & 1 & 0.050 & -4.73414 & 0.97083 & 0.224269 & 0.009892 & 0.1898 & 0.1857 & 0.1877 & 0.009447\\
+
+BRF & 1 & 0.050 & -3.91838 & 0.56383 & 0.092520 & 0.009976 & 0.1180 & 0.1500 & 0.1321 & 0.009432\\
+
+BHGB & 1 & 0.040 & -4.13303 & 0.61230 & 0.129693 & 0.009941 & 0.0864 & 0.3143 & 0.1356 & 0.009426\\
+
+LEG & 2 & 0.500 & 0.00000 & 1.00000 & 0.010805 & 0.010805 & 0.0000 & 0.0000 & 0.0000 & 0.009793\\
+
+SC & 2 & 0.020 & -3.46075 & 0.20007 & 0.012934 & 0.010040 & 0.0541 & 0.1857 & 0.0837 & 0.009597\\
+
+BLOG & 2 & 0.050 & -4.75426 & 1.00336 & 0.225100 & 0.009886 & 0.0894 & 0.0786 & 0.0837 & 0.009515\\
+
+BRF & 2 & 0.040 & -3.96406 & 0.52022 & 0.095499 & 0.009983 & 0.1032 & 0.2571 & 0.1472 & 0.009423\\
+
+BHGB & 2 & 0.040 & -4.12916 & 0.59582 & 0.127888 & 0.009953 & 0.0761 & 0.2571 & 0.1175 & 0.009445\\
+
+LEG & 3 & 0.500 & 0.00000 & 1.00000 & 0.010744 & 0.010744 & 0.0000 & 0.0000 & 0.0000 & 0.009768\\
+
+SC & 3 & 0.020 & -3.46085 & 0.19999 & 0.012939 & 0.010044 & 0.0541 & 0.1857 & 0.0837 & 0.009600\\
+
+BLOG & 3 & 0.075 & -4.75249 & 1.00428 & 0.224316 & 0.009867 & 0.2045 & 0.0643 & 0.0978 & 0.009484\\
+
+BRF & 3 & 0.050 & -3.91007 & 0.62486 & 0.092491 & 0.009983 & 0.1388 & 0.2071 & 0.1662 & 0.009383\\
+
+BHGB & 3 & 0.040 & -4.13068 & 0.61188 & 0.130148 & 0.009958 & 0.0810 & 0.2500 & 0.1224 & 0.009459\\
+
+LEG & 4 & 0.500 & 0.00000 & 1.00000 & 0.010629 & 0.010629 & 0.0000 & 0.0000 & 0.0000 & 0.009807\\
+
+SC & 4 & 0.020 & -3.46096 & 0.19991 & 0.012943 & 0.010047 & 0.0541 & 0.1857 & 0.0837 & 0.009603\\
+
+BLOG & 4 & 0.020 & -4.69765 & 0.92340 & 0.227405 & 0.009952 & 0.0330 & 0.4643 & 0.0616 & 0.009587\\
+
+BRF & 4 & 0.040 & -3.92003 & 0.54554 & 0.092980 & 0.009995 & 0.1353 & 0.3286 & 0.1917 & 0.009389\\
+
+BHGB & 4 & 0.030 & -4.13406 & 0.57361 & 0.130127 & 0.009974 & 0.0619 & 0.3357 & 0.1046 & 0.009475\\
+
+LEG & 5 & 0.500 & 0.00000 & 1.00000 & 0.010777 & 0.010777 & 0.0000 & 0.0000 & 0.0000 & 0.009779\\
+
+SC & 5 & 0.020 & -3.46104 & 0.19982 & 0.012948 & 0.010051 & 0.0541 & 0.1857 & 0.0837 & 0.009607\\
+
+BLOG & 5 & 0.020 & -4.71368 & 0.94418 & 0.227569 & 0.009951 & 0.0323 & 0.4429 & 0.0602 & 0.009583\\
+
+BRF & 5 & 0.040 & -3.92351 & 0.52730 & 0.090011 & 0.010000 & 0.0993 & 0.2857 & 0.1473 & 0.009430\\
+
+BHGB & 5 & 0.030 & -4.12794 & 0.57229 & 0.130254 & 0.009977 & 0.0527 & 0.3071 & 0.0900 & 0.009485\\
+
+LEG & 6 & 0.500 & 0.00000 & 1.00000 & 0.010638 & 0.010638 & 0.0000 & 0.0000 & 0.0000 & 0.009886\\
+
+SC & 6 & 0.020 & -3.46111 & 0.19974 & 0.012952 & 0.010054 & 0.0541 & 0.1857 & 0.0837 & 0.009610\\
+
+BLOG & 6 & 0.015 & -4.66329 & 0.86593 & 0.223812 & 0.009982 & 0.0288 & 0.6571 & 0.0552 & 0.009628\\
+
+BRF & 6 & 0.040 & -3.92418 & 0.51512 & 0.089056 & 0.010001 & 0.1311 & 0.2500 & 0.1720 & 0.009452\\
+
+BHGB & 6 & 0.030 & -4.11682 & 0.54435 & 0.126652 & 0.009992 & 0.0577 & 0.2929 & 0.0964 & 0.009493\\
+
+LEG & 7 & 0.500 & 0.00000 & 1.00000 & 0.010655 & 0.010655 & 0.0000 & 0.0000 & 0.0000 & 0.009840\\
+
+SC & 7 & 0.020 & -3.46118 & 0.19966 & 0.012957 & 0.010058 & 0.0541 & 0.1857 & 0.0837 & 0.009613\\
+
+BLOG & 7 & 0.020 & -4.67911 & 0.92569 & 0.225120 & 0.009961 & 0.0299 & 0.4000 & 0.0557 & 0.009600\\
+
+BRF & 7 & 0.040 & -3.92744 & 0.55058 & 0.092466 & 0.010004 & 0.0951 & 0.2214 & 0.1330 & 0.009447\\
+
+BHGB & 7 & 0.030 & -4.10944 & 0.57139 & 0.127863 & 0.009988 & 0.0558 & 0.3143 & 0.0947 & 0.009493\\
+
+LEG & 8 & 0.500 & 0.00000 & 1.00000 & 0.010749 & 0.010749 & 0.0000 & 0.0000 & 0.0000 & 0.009896\\
+
+SC & 8 & 0.020 & -3.46125 & 0.19958 & 0.012961 & 0.010061 & 0.0541 & 0.1857 & 0.0837 & 0.009617\\
+
+BLOG & 8 & 0.015 & -4.67064 & 0.90715 & 0.226055 & 0.009971 & 0.0279 & 0.6571 & 0.0536 & 0.009605\\
+
+BRF & 8 & 0.050 & -3.90073 & 0.57929 & 0.091099 & 0.010011 & 0.1695 & 0.1429 & 0.1550 & 0.009436\\
+
+BHGB & 8 & 0.030 & -4.11248 & 0.56588 & 0.129459 & 0.009989 & 0.0509 & 0.2929 & 0.0867 & 0.009501\\
+
+\end{longtable}\endgroup
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_reviewer_revision/ev_forecasting/ev_event_paired_day_bootstrap.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}llrrr@{}}
+
+\caption{Paired day-cluster bootstrap comparisons against LEG (1000 replicates, 30 days).}\\
+
+\toprule
+Policy & Metric & Mean difference & 95\% lower & 95\% upper\\
+\midrule\endfirsthead
+
+\multicolumn{5}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Policy & Metric & Mean difference & 95\% lower & 95\% upper\\
+\midrule\endhead
+
+\midrule\multicolumn{5}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+BHGB & f1 difference & 0.088097 & 0.057344 & 0.117577\\
+
+BHGB & recall difference & 0.302088 & 0.235226 & 0.367259\\
+
+BHGB & brier reduction & 0.000173 & -0.000007 & 0.000349\\
+
+BLOG & f1 difference & 0.030289 & 0.002176 & 0.055243\\
+
+BLOG & recall difference & 0.268864 & 0.210411 & 0.328958\\
+
+BLOG & brier reduction & 0.000140 & -0.000058 & 0.000350\\
+
+BRF & f1 difference & 0.080926 & 0.054175 & 0.106945\\
+
+BRF & recall difference & 0.138159 & 0.107746 & 0.171012\\
+
+BRF & brier reduction & 0.000159 & -0.000010 & 0.000341\\
+
+SC & f1 difference & 0.024620 & 0.002901 & 0.049711\\
+
+SC & recall difference & 0.091200 & 0.052618 & 0.133128\\
+
+SC & brier reduction & 0.000035 & -0.000158 & 0.000235\\
+
+VSP & f1 difference & 0.081499 & 0.056698 & 0.105325\\
+
+VSP & recall difference & 0.137223 & 0.108546 & 0.165064\\
+
+VSP & brier reduction & 0.000160 & -0.000019 & 0.000338\\
+
+\end{longtable}\endgroup
+
+\noindent{\footnotesize Differences are candidate minus legacy. VSP F1 gain is 0.0812 (95\% interval [0.0567, 0.1053]); the Brier difference interval includes zero.\par}
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_reviewer_revision/ev_forecasting/ev_event_calibration_bins.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrr@{}}
+
+\caption{All non-empty probability calibration bins on the untouched test window.}\\
+
+\toprule
+Policy & Lower & Upper & Rows & Events & Mean probability & Observed rate & Absolute gap\\
+\midrule\endfirsthead
+
+\multicolumn{8}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Policy & Lower & Upper & Rows & Events & Mean probability & Observed rate & Absolute gap\\
+\midrule\endhead
+
+\midrule\multicolumn{8}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+BHGB & 0.000 & 0.010 & 74,235 & 324 & 0.004784 & 0.004365 & 0.000419\\
+
+BHGB & 0.010 & 0.020 & 24,898 & 365 & 0.014019 & 0.014660 & 0.000641\\
+
+BHGB & 0.020 & 0.050 & 15,887 & 543 & 0.029796 & 0.034179 & 0.004383\\
+
+BLOG & 0.000 & 0.010 & 73,811 & 257 & 0.004191 & 0.003482 & 0.000710\\
+
+BLOG & 0.010 & 0.020 & 28,189 & 538 & 0.014253 & 0.019085 & 0.004833\\
+
+BLOG & 0.020 & 0.050 & 11,800 & 363 & 0.028662 & 0.030763 & 0.002101\\
+
+BLOG & 0.050 & 0.100 & 1,207 & 74 & 0.060277 & 0.061309 & 0.001032\\
+
+BLOG & 0.100 & 0.200 & 13 & 0 & 0.112212 & 0.000000 & 0.112212\\
+
+BRF & 0.000 & 0.010 & 75,487 & 387 & 0.005077 & 0.005127 & 0.000050\\
+
+BRF & 0.010 & 0.020 & 26,249 & 318 & 0.013646 & 0.012115 & 0.001531\\
+
+BRF & 0.020 & 0.050 & 12,539 & 447 & 0.031325 & 0.035649 & 0.004323\\
+
+BRF & 0.050 & 0.100 & 733 & 80 & 0.054512 & 0.109141 & 0.054629\\
+
+BRF & 0.100 & 0.200 & 12 & 0 & 0.122072 & 0.000000 & 0.122072\\
+
+LEG & 0.000 & 0.010 & 80,418 & 438 & 0.003717 & 0.005447 & 0.001729\\
+
+LEG & 0.010 & 0.020 & 18,358 & 242 & 0.013980 & 0.013182 & 0.000797\\
+
+LEG & 0.020 & 0.050 & 9,790 & 136 & 0.030514 & 0.013892 & 0.016622\\
+
+LEG & 0.050 & 0.100 & 4,651 & 296 & 0.072171 & 0.063642 & 0.008529\\
+
+LEG & 0.100 & 0.200 & 1,451 & 76 & 0.126500 & 0.052378 & 0.074122\\
+
+LEG & 0.200 & 0.400 & 284 & 24 & 0.277678 & 0.084507 & 0.193171\\
+
+LEG & 0.400 & 0.600 & 58 & 20 & 0.486795 & 0.344828 & 0.141967\\
+
+LEG & 0.600 & 0.800 & 10 & 0 & 0.624407 & 0.000000 & 0.624407\\
+
+SC & 0.000 & 0.010 & 110,324 & 1,056 & 0.009681 & 0.009572 & 0.000110\\
+
+SC & 0.010 & 0.020 & 760 & 48 & 0.018146 & 0.063158 & 0.045012\\
+
+SC & 0.020 & 0.050 & 3,936 & 128 & 0.024839 & 0.032520 & 0.007681\\
+
+VSP & 0.000 & 0.010 & 75,259 & 362 & 0.004995 & 0.004810 & 0.000184\\
+
+VSP & 0.010 & 0.020 & 26,325 & 350 & 0.013670 & 0.013295 & 0.000375\\
+
+VSP & 0.020 & 0.050 & 12,727 & 441 & 0.031140 & 0.034651 & 0.003510\\
+
+VSP & 0.050 & 0.100 & 697 & 79 & 0.056644 & 0.113343 & 0.056698\\
+
+VSP & 0.100 & 0.200 & 12 & 0 & 0.122072 & 0.000000 & 0.122072\\
+
+\end{longtable}\endgroup
+
+\subsection{Complete site--horizon classification results}
+
+The following 240 rows retain every policy--microgrid--horizon cell, including cells with no detected positives. The 0 values for recall/F1 are the stored convention where the respective metrics have no positive numerator. These cell-level results must not be interpreted as six independent replications of the same 115,020 labels.
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_reviewer_revision/ev_forecasting/ev_event_metrics_per_mg_horizon.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrrrrrr@{}}
+
+\caption{All 40 site--horizon cells for LEG.}\\
+
+\toprule
+Site & $h$ & Threshold & Rows & Events & TP & FP & FN & Precision & Recall & F1 & Brier & CITL & ECE\\
+\midrule\endfirsthead
+
+\multicolumn{14}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Site & $h$ & Threshold & Rows & Events & TP & FP & FN & Precision & Recall & F1 & Brier & CITL & ECE\\
+\midrule\endhead
+
+\midrule\multicolumn{14}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+MG1 & 1 & 0.500 & 2,879 & 49 & 0 & 0 & 49 & 0.0000 & 0.0000 & 0.0000 & 0.016130 & -0.005632 & 0.010372\\
+
+MG1 & 2 & 0.500 & 2,878 & 49 & 0 & 0 & 49 & 0.0000 & 0.0000 & 0.0000 & 0.016057 & -0.005396 & 0.012443\\
+
+MG1 & 3 & 0.500 & 2,877 & 49 & 0 & 0 & 49 & 0.0000 & 0.0000 & 0.0000 & 0.016070 & -0.004999 & 0.011864\\
+
+MG1 & 4 & 0.500 & 2,876 & 49 & 0 & 0 & 49 & 0.0000 & 0.0000 & 0.0000 & 0.016470 & -0.005316 & 0.011378\\
+
+MG1 & 5 & 0.500 & 2,875 & 49 & 0 & 3 & 49 & 0.0000 & 0.0000 & 0.0000 & 0.017018 & -0.004921 & 0.012384\\
+
+MG1 & 6 & 0.500 & 2,874 & 49 & 0 & 3 & 49 & 0.0000 & 0.0000 & 0.0000 & 0.016934 & -0.004908 & 0.016463\\
+
+MG1 & 7 & 0.500 & 2,873 & 49 & 0 & 3 & 49 & 0.0000 & 0.0000 & 0.0000 & 0.017091 & -0.004251 & 0.013293\\
+
+MG1 & 8 & 0.500 & 2,872 & 49 & 0 & 3 & 49 & 0.0000 & 0.0000 & 0.0000 & 0.017002 & -0.004464 & 0.014933\\
+
+MG2 & 1 & 0.500 & 2,879 & 19 & 0 & 0 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006467 & 0.005528 & 0.008732\\
+
+MG2 & 2 & 0.500 & 2,878 & 19 & 0 & 0 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006478 & 0.006075 & 0.008288\\
+
+MG2 & 3 & 0.500 & 2,877 & 19 & 0 & 0 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006350 & 0.005769 & 0.006006\\
+
+MG2 & 4 & 0.500 & 2,876 & 19 & 0 & 0 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006828 & 0.005220 & 0.008124\\
+
+MG2 & 5 & 0.500 & 2,875 & 19 & 0 & 0 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006466 & 0.005009 & 0.006582\\
+
+MG2 & 6 & 0.500 & 2,874 & 19 & 0 & 0 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006632 & 0.005096 & 0.007994\\
+
+MG2 & 7 & 0.500 & 2,873 & 19 & 0 & 0 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006490 & 0.004776 & 0.007925\\
+
+MG2 & 8 & 0.500 & 2,872 & 19 & 0 & 0 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006514 & 0.004709 & 0.007714\\
+
+MG3 & 1 & 0.500 & 2,879 & 29 & 0 & 0 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010400 & 0.005265 & 0.012271\\
+
+MG3 & 2 & 0.500 & 2,878 & 29 & 0 & 0 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010370 & 0.005034 & 0.008018\\
+
+MG3 & 3 & 0.500 & 2,877 & 29 & 0 & 0 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010569 & 0.004087 & 0.013572\\
+
+MG3 & 4 & 0.500 & 2,876 & 29 & 0 & 0 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010588 & 0.003389 & 0.016127\\
+
+MG3 & 5 & 0.500 & 2,875 & 29 & 0 & 0 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010770 & 0.003182 & 0.014829\\
+
+MG3 & 6 & 0.500 & 2,874 & 29 & 0 & 0 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010613 & 0.003256 & 0.013005\\
+
+MG3 & 7 & 0.500 & 2,873 & 29 & 0 & 0 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010523 & 0.002421 & 0.011366\\
+
+MG3 & 8 & 0.500 & 2,872 & 29 & 0 & 0 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010364 & 0.001566 & 0.013519\\
+
+MG4 & 1 & 0.500 & 2,879 & 25 & 0 & 0 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008975 & 0.003835 & 0.006693\\
+
+MG4 & 2 & 0.500 & 2,878 & 25 & 0 & 0 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.009091 & 0.003829 & 0.006296\\
+
+MG4 & 3 & 0.500 & 2,877 & 25 & 0 & 0 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.009049 & 0.003777 & 0.008519\\
+
+MG4 & 4 & 0.500 & 2,876 & 25 & 0 & 0 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.009074 & 0.003081 & 0.007389\\
+
+MG4 & 5 & 0.500 & 2,875 & 25 & 0 & 0 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.009012 & 0.002941 & 0.006121\\
+
+MG4 & 6 & 0.500 & 2,874 & 25 & 0 & 0 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.009274 & 0.002916 & 0.007989\\
+
+MG4 & 7 & 0.500 & 2,873 & 25 & 0 & 0 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.009090 & 0.002316 & 0.005336\\
+
+MG4 & 8 & 0.500 & 2,872 & 25 & 0 & 0 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.009134 & 0.002614 & 0.006808\\
+
+MG5 & 1 & 0.500 & 2,879 & 32 & 4 & 4 & 28 & 0.5000 & 0.1250 & 0.2000 & 0.010712 & 0.007642 & 0.007642\\
+
+MG5 & 2 & 0.500 & 2,878 & 32 & 0 & 4 & 32 & 0.0000 & 0.0000 & 0.0000 & 0.010366 & 0.004213 & 0.007836\\
+
+MG5 & 3 & 0.500 & 2,877 & 32 & 0 & 0 & 32 & 0.0000 & 0.0000 & 0.0000 & 0.009875 & 0.003397 & 0.005599\\
+
+MG5 & 4 & 0.500 & 2,876 & 32 & 0 & 0 & 32 & 0.0000 & 0.0000 & 0.0000 & 0.010695 & 0.004305 & 0.007488\\
+
+MG5 & 5 & 0.500 & 2,875 & 32 & 0 & 2 & 32 & 0.0000 & 0.0000 & 0.0000 & 0.010521 & 0.004202 & 0.007136\\
+
+MG5 & 6 & 0.500 & 2,874 & 32 & 4 & 0 & 28 & 1.0000 & 0.1250 & 0.2222 & 0.010148 & 0.002987 & 0.005446\\
+
+MG5 & 7 & 0.500 & 2,873 & 32 & 4 & 0 & 28 & 1.0000 & 0.1250 & 0.2222 & 0.010088 & 0.003031 & 0.005632\\
+
+MG5 & 8 & 0.500 & 2,872 & 32 & 4 & 0 & 28 & 1.0000 & 0.1250 & 0.2222 & 0.010122 & 0.003038 & 0.004209\\
+
+\end{longtable}\endgroup
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_reviewer_revision/ev_forecasting/ev_event_metrics_per_mg_horizon.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrrrrrr@{}}
+
+\caption{All 40 site--horizon cells for SC.}\\
+
+\toprule
+Site & $h$ & Threshold & Rows & Events & TP & FP & FN & Precision & Recall & F1 & Brier & CITL & ECE\\
+\midrule\endfirsthead
+
+\multicolumn{14}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Site & $h$ & Threshold & Rows & Events & TP & FP & FN & Precision & Recall & F1 & Brier & CITL & ECE\\
+\midrule\endhead
+
+\midrule\multicolumn{14}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+MG1 & 1 & 0.020 & 2,879 & 49 & 6 & 101 & 43 & 0.0561 & 0.1224 & 0.0769 & 0.016736 & -0.006745 & 0.006745\\
+
+MG1 & 2 & 0.020 & 2,878 & 49 & 6 & 101 & 43 & 0.0561 & 0.1224 & 0.0769 & 0.016741 & -0.006747 & 0.006747\\
+
+MG1 & 3 & 0.020 & 2,877 & 49 & 6 & 101 & 43 & 0.0561 & 0.1224 & 0.0769 & 0.016747 & -0.006749 & 0.006749\\
+
+MG1 & 4 & 0.020 & 2,876 & 49 & 6 & 101 & 43 & 0.0561 & 0.1224 & 0.0769 & 0.016753 & -0.006751 & 0.006751\\
+
+MG1 & 5 & 0.020 & 2,875 & 49 & 6 & 101 & 43 & 0.0561 & 0.1224 & 0.0769 & 0.016759 & -0.006753 & 0.006753\\
+
+MG1 & 6 & 0.020 & 2,874 & 49 & 6 & 101 & 43 & 0.0561 & 0.1224 & 0.0769 & 0.016765 & -0.006755 & 0.006755\\
+
+MG1 & 7 & 0.020 & 2,873 & 49 & 6 & 101 & 43 & 0.0561 & 0.1224 & 0.0769 & 0.016770 & -0.006756 & 0.006756\\
+
+MG1 & 8 & 0.020 & 2,872 & 49 & 6 & 101 & 43 & 0.0561 & 0.1224 & 0.0769 & 0.016776 & -0.006758 & 0.006758\\
+
+MG2 & 1 & 0.020 & 2,879 & 19 & 0 & 82 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006582 & 0.003530 & 0.003530\\
+
+MG2 & 2 & 0.020 & 2,878 & 19 & 0 & 82 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006584 & 0.003532 & 0.003532\\
+
+MG2 & 3 & 0.020 & 2,877 & 19 & 0 & 82 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006586 & 0.003533 & 0.003533\\
+
+MG2 & 4 & 0.020 & 2,876 & 19 & 0 & 82 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006589 & 0.003535 & 0.003535\\
+
+MG2 & 5 & 0.020 & 2,875 & 19 & 0 & 82 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006591 & 0.003536 & 0.003536\\
+
+MG2 & 6 & 0.020 & 2,874 & 19 & 0 & 82 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006593 & 0.003538 & 0.003538\\
+
+MG2 & 7 & 0.020 & 2,873 & 19 & 0 & 82 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006595 & 0.003540 & 0.003540\\
+
+MG2 & 8 & 0.020 & 2,872 & 19 & 0 & 82 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006598 & 0.003542 & 0.003542\\
+
+MG3 & 1 & 0.020 & 2,879 & 29 & 0 & 101 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009952 & 0.000266 & 0.003611\\
+
+MG3 & 2 & 0.020 & 2,878 & 29 & 0 & 101 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009956 & 0.000266 & 0.003612\\
+
+MG3 & 3 & 0.020 & 2,877 & 29 & 0 & 101 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009959 & 0.000267 & 0.003614\\
+
+MG3 & 4 & 0.020 & 2,876 & 29 & 0 & 101 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009962 & 0.000267 & 0.003615\\
+
+MG3 & 5 & 0.020 & 2,875 & 29 & 0 & 101 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009966 & 0.000268 & 0.003617\\
+
+MG3 & 6 & 0.020 & 2,874 & 29 & 0 & 101 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009969 & 0.000268 & 0.003618\\
+
+MG3 & 7 & 0.020 & 2,873 & 29 & 0 & 101 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009973 & 0.000269 & 0.003620\\
+
+MG3 & 8 & 0.020 & 2,872 & 29 & 0 & 101 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009976 & 0.000269 & 0.003622\\
+
+MG4 & 1 & 0.020 & 2,879 & 25 & 0 & 87 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008626 & 0.001493 & 0.001493\\
+
+MG4 & 2 & 0.020 & 2,878 & 25 & 0 & 87 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008629 & 0.001493 & 0.001493\\
+
+MG4 & 3 & 0.020 & 2,877 & 25 & 0 & 87 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008632 & 0.001494 & 0.001494\\
+
+MG4 & 4 & 0.020 & 2,876 & 25 & 0 & 87 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008635 & 0.001495 & 0.001495\\
+
+MG4 & 5 & 0.020 & 2,875 & 25 & 0 & 87 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008638 & 0.001496 & 0.001496\\
+
+MG4 & 6 & 0.020 & 2,874 & 25 & 0 & 87 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008641 & 0.001497 & 0.001497\\
+
+MG4 & 7 & 0.020 & 2,873 & 25 & 0 & 87 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008644 & 0.001498 & 0.001498\\
+
+MG4 & 8 & 0.020 & 2,872 & 25 & 0 & 87 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008647 & 0.001499 & 0.001499\\
+
+MG5 & 1 & 0.020 & 2,879 & 32 & 10 & 105 & 22 & 0.0870 & 0.3125 & 0.1361 & 0.010876 & -0.000823 & 0.004103\\
+
+MG5 & 2 & 0.020 & 2,878 & 32 & 10 & 105 & 22 & 0.0870 & 0.3125 & 0.1361 & 0.010880 & -0.000823 & 0.004105\\
+
+MG5 & 3 & 0.020 & 2,877 & 32 & 10 & 105 & 22 & 0.0870 & 0.3125 & 0.1361 & 0.010884 & -0.000823 & 0.004107\\
+
+MG5 & 4 & 0.020 & 2,876 & 32 & 10 & 105 & 22 & 0.0870 & 0.3125 & 0.1361 & 0.010887 & -0.000823 & 0.004109\\
+
+MG5 & 5 & 0.020 & 2,875 & 32 & 10 & 105 & 22 & 0.0870 & 0.3125 & 0.1361 & 0.010891 & -0.000823 & 0.004111\\
+
+MG5 & 6 & 0.020 & 2,874 & 32 & 10 & 105 & 22 & 0.0870 & 0.3125 & 0.1361 & 0.010895 & -0.000823 & 0.004113\\
+
+MG5 & 7 & 0.020 & 2,873 & 32 & 10 & 105 & 22 & 0.0870 & 0.3125 & 0.1361 & 0.010899 & -0.000823 & 0.004114\\
+
+MG5 & 8 & 0.020 & 2,872 & 32 & 10 & 105 & 22 & 0.0870 & 0.3125 & 0.1361 & 0.010903 & -0.000823 & 0.004116\\
+
+\end{longtable}\endgroup
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_reviewer_revision/ev_forecasting/ev_event_metrics_per_mg_horizon.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrrrrrr@{}}
+
+\caption{All 40 site--horizon cells for BLOG.}\\
+
+\toprule
+Site & $h$ & Threshold & Rows & Events & TP & FP & FN & Precision & Recall & F1 & Brier & CITL & ECE\\
+\midrule\endfirsthead
+
+\multicolumn{14}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Site & $h$ & Threshold & Rows & Events & TP & FP & FN & Precision & Recall & F1 & Brier & CITL & ECE\\
+\midrule\endhead
+
+\midrule\multicolumn{14}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+MG1 & 1 & 0.050 & 2,879 & 49 & 0 & 1 & 49 & 0.0000 & 0.0000 & 0.0000 & 0.016660 & -0.008855 & 0.008892\\
+
+MG1 & 2 & 0.050 & 2,878 & 49 & 0 & 0 & 49 & 0.0000 & 0.0000 & 0.0000 & 0.016606 & -0.008958 & 0.008958\\
+
+MG1 & 3 & 0.075 & 2,877 & 49 & 0 & 1 & 49 & 0.0000 & 0.0000 & 0.0000 & 0.016627 & -0.008825 & 0.008878\\
+
+MG1 & 4 & 0.020 & 2,876 & 49 & 14 & 237 & 35 & 0.0558 & 0.2857 & 0.0933 & 0.016665 & -0.008709 & 0.008814\\
+
+MG1 & 5 & 0.020 & 2,875 & 49 & 14 & 247 & 35 & 0.0536 & 0.2857 & 0.0903 & 0.016687 & -0.008509 & 0.008509\\
+
+MG1 & 6 & 0.015 & 2,874 & 49 & 27 & 556 & 22 & 0.0463 & 0.5510 & 0.0854 & 0.016704 & -0.008219 & 0.008268\\
+
+MG1 & 7 & 0.020 & 2,873 & 49 & 10 & 220 & 39 & 0.0435 & 0.2041 & 0.0717 & 0.016711 & -0.008231 & 0.008231\\
+
+MG1 & 8 & 0.015 & 2,872 & 49 & 28 & 569 & 21 & 0.0469 & 0.5714 & 0.0867 & 0.016742 & -0.008375 & 0.008375\\
+
+MG2 & 1 & 0.050 & 2,879 & 19 & 0 & 0 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006373 & 0.003925 & 0.003925\\
+
+MG2 & 2 & 0.050 & 2,878 & 19 & 0 & 0 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006384 & 0.003925 & 0.003925\\
+
+MG2 & 3 & 0.075 & 2,877 & 19 & 4 & 2 & 15 & 0.6667 & 0.2105 & 0.3200 & 0.006327 & 0.003941 & 0.006072\\
+
+MG2 & 4 & 0.020 & 2,876 & 19 & 9 & 439 & 10 & 0.0201 & 0.4737 & 0.0385 & 0.006487 & 0.004029 & 0.004730\\
+
+MG2 & 5 & 0.020 & 2,875 & 19 & 8 & 417 & 11 & 0.0188 & 0.4211 & 0.0360 & 0.006504 & 0.003834 & 0.005208\\
+
+MG2 & 6 & 0.015 & 2,874 & 19 & 14 & 618 & 5 & 0.0222 & 0.7368 & 0.0430 & 0.006529 & 0.003964 & 0.004951\\
+
+MG2 & 7 & 0.020 & 2,873 & 19 & 8 & 412 & 11 & 0.0190 & 0.4211 & 0.0364 & 0.006505 & 0.003736 & 0.005125\\
+
+MG2 & 8 & 0.015 & 2,872 & 19 & 14 & 612 & 5 & 0.0224 & 0.7368 & 0.0434 & 0.006511 & 0.003824 & 0.005043\\
+
+MG3 & 1 & 0.050 & 2,879 & 29 & 0 & 0 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009696 & -0.003615 & 0.008792\\
+
+MG3 & 2 & 0.050 & 2,878 & 29 & 0 & 0 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009706 & -0.003682 & 0.009072\\
+
+MG3 & 3 & 0.075 & 2,877 & 29 & 0 & 0 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009697 & -0.003462 & 0.008792\\
+
+MG3 & 4 & 0.020 & 2,876 & 29 & 8 & 97 & 21 & 0.0762 & 0.2759 & 0.1194 & 0.009795 & -0.003310 & 0.009034\\
+
+MG3 & 5 & 0.020 & 2,875 & 29 & 8 & 92 & 21 & 0.0800 & 0.2759 & 0.1240 & 0.009779 & -0.003282 & 0.008943\\
+
+MG3 & 6 & 0.015 & 2,874 & 29 & 11 & 200 & 18 & 0.0521 & 0.3793 & 0.0917 & 0.009863 & -0.003124 & 0.009565\\
+
+MG3 & 7 & 0.020 & 2,873 & 29 & 2 & 94 & 27 & 0.0208 & 0.0690 & 0.0320 & 0.009851 & -0.003165 & 0.009367\\
+
+MG3 & 8 & 0.015 & 2,872 & 29 & 8 & 210 & 21 & 0.0367 & 0.2759 & 0.0648 & 0.009879 & -0.003193 & 0.009324\\
+
+MG4 & 1 & 0.050 & 2,879 & 25 & 1 & 69 & 24 & 0.0143 & 0.0400 & 0.0211 & 0.008669 & 0.003252 & 0.003898\\
+
+MG4 & 2 & 0.050 & 2,878 & 25 & 1 & 93 & 24 & 0.0106 & 0.0400 & 0.0168 & 0.008675 & 0.003553 & 0.004517\\
+
+MG4 & 3 & 0.075 & 2,877 & 25 & 0 & 4 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008683 & 0.003543 & 0.004419\\
+
+MG4 & 4 & 0.020 & 2,876 & 25 & 8 & 454 & 17 & 0.0173 & 0.3200 & 0.0329 & 0.008644 & 0.003084 & 0.003646\\
+
+MG4 & 5 & 0.020 & 2,875 & 25 & 9 & 460 & 16 & 0.0192 & 0.3600 & 0.0364 & 0.008646 & 0.003044 & 0.003677\\
+
+MG4 & 6 & 0.015 & 2,874 & 25 & 14 & 877 & 11 & 0.0157 & 0.5600 & 0.0306 & 0.008594 & 0.003221 & 0.005556\\
+
+MG4 & 7 & 0.020 & 2,873 & 25 & 5 & 469 & 20 & 0.0105 & 0.2000 & 0.0200 & 0.008690 & 0.003279 & 0.006779\\
+
+MG4 & 8 & 0.015 & 2,872 & 25 & 11 & 891 & 14 & 0.0122 & 0.4400 & 0.0237 & 0.008686 & 0.003196 & 0.006561\\
+
+MG5 & 1 & 0.050 & 2,879 & 32 & 10 & 93 & 22 & 0.0971 & 0.3125 & 0.1481 & 0.010695 & 0.000371 & 0.002544\\
+
+MG5 & 2 & 0.050 & 2,878 & 32 & 8 & 84 & 24 & 0.0870 & 0.2500 & 0.1290 & 0.010713 & 0.000092 & 0.002351\\
+
+MG5 & 3 & 0.075 & 2,877 & 32 & 0 & 6 & 32 & 0.0000 & 0.0000 & 0.0000 & 0.010756 & -0.000155 & 0.001920\\
+
+MG5 & 4 & 0.020 & 2,876 & 32 & 16 & 363 & 16 & 0.0422 & 0.5000 & 0.0779 & 0.010784 & 0.000228 & 0.002167\\
+
+MG5 & 5 & 0.020 & 2,875 & 32 & 14 & 337 & 18 & 0.0399 & 0.4375 & 0.0731 & 0.010775 & -0.000037 & 0.001728\\
+
+MG5 & 6 & 0.015 & 2,874 & 32 & 24 & 650 & 8 & 0.0356 & 0.7500 & 0.0680 & 0.010822 & -0.000321 & 0.002879\\
+
+MG5 & 7 & 0.020 & 2,873 & 32 & 14 & 339 & 18 & 0.0397 & 0.4375 & 0.0727 & 0.010780 & 0.000013 & 0.001666\\
+
+MG5 & 8 & 0.015 & 2,872 & 32 & 26 & 715 & 6 & 0.0351 & 0.8125 & 0.0673 & 0.010850 & 0.000265 & 0.002199\\
+
+\end{longtable}\endgroup
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_reviewer_revision/ev_forecasting/ev_event_metrics_per_mg_horizon.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrrrrrr@{}}
+
+\caption{All 40 site--horizon cells for BRF.}\\
+
+\toprule
+Site & $h$ & Threshold & Rows & Events & TP & FP & FN & Precision & Recall & F1 & Brier & CITL & ECE\\
+\midrule\endfirsthead
+
+\multicolumn{14}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Site & $h$ & Threshold & Rows & Events & TP & FP & FN & Precision & Recall & F1 & Brier & CITL & ECE\\
+\midrule\endhead
+
+\midrule\multicolumn{14}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+MG1 & 1 & 0.050 & 2,879 & 49 & 2 & 27 & 47 & 0.0690 & 0.0408 & 0.0513 & 0.016433 & -0.008070 & 0.012944\\
+
+MG1 & 2 & 0.040 & 2,878 & 49 & 20 & 64 & 29 & 0.2381 & 0.4082 & 0.3008 & 0.016434 & -0.007055 & 0.007055\\
+
+MG1 & 3 & 0.050 & 2,877 & 49 & 11 & 37 & 38 & 0.2292 & 0.2245 & 0.2268 & 0.016421 & -0.007292 & 0.007292\\
+
+MG1 & 4 & 0.040 & 2,876 & 49 & 7 & 43 & 42 & 0.1400 & 0.1429 & 0.1414 & 0.016514 & -0.007197 & 0.007197\\
+
+MG1 & 5 & 0.040 & 2,875 & 49 & 15 & 92 & 34 & 0.1402 & 0.3061 & 0.1923 & 0.016532 & -0.006339 & 0.012478\\
+
+MG1 & 6 & 0.040 & 2,874 & 49 & 2 & 53 & 47 & 0.0364 & 0.0408 & 0.0385 & 0.016574 & -0.006382 & 0.010482\\
+
+MG1 & 7 & 0.040 & 2,873 & 49 & 11 & 66 & 38 & 0.1429 & 0.2245 & 0.1746 & 0.016551 & -0.006545 & 0.011183\\
+
+MG1 & 8 & 0.050 & 2,872 & 49 & 2 & 22 & 47 & 0.0833 & 0.0408 & 0.0548 & 0.016525 & -0.006333 & 0.008809\\
+
+MG2 & 1 & 0.050 & 2,879 & 19 & 0 & 52 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006447 & 0.002680 & 0.009537\\
+
+MG2 & 2 & 0.040 & 2,878 & 19 & 0 & 49 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006444 & 0.002818 & 0.008420\\
+
+MG2 & 3 & 0.050 & 2,877 & 19 & 0 & 38 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006470 & 0.002767 & 0.008678\\
+
+MG2 & 4 & 0.040 & 2,876 & 19 & 0 & 36 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006479 & 0.002325 & 0.008756\\
+
+MG2 & 5 & 0.040 & 2,875 & 19 & 0 & 36 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006483 & 0.002643 & 0.008161\\
+
+MG2 & 6 & 0.040 & 2,874 & 19 & 0 & 36 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006455 & 0.002851 & 0.008401\\
+
+MG2 & 7 & 0.040 & 2,873 & 19 & 0 & 37 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006477 & 0.003147 & 0.008400\\
+
+MG2 & 8 & 0.050 & 2,872 & 19 & 0 & 19 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006456 & 0.002477 & 0.007896\\
+
+MG3 & 1 & 0.050 & 2,879 & 29 & 0 & 54 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009983 & 0.000430 & 0.002565\\
+
+MG3 & 2 & 0.040 & 2,878 & 29 & 0 & 82 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009978 & 0.000098 & 0.005919\\
+
+MG3 & 3 & 0.050 & 2,877 & 29 & 0 & 36 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010032 & 0.000351 & 0.005520\\
+
+MG3 & 4 & 0.040 & 2,876 & 29 & 0 & 122 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010029 & 0.000026 & 0.006705\\
+
+MG3 & 5 & 0.040 & 2,875 & 29 & 0 & 88 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010024 & -0.000078 & 0.006336\\
+
+MG3 & 6 & 0.040 & 2,874 & 29 & 0 & 75 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010034 & 0.000223 & 0.010485\\
+
+MG3 & 7 & 0.040 & 2,873 & 29 & 0 & 109 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010028 & -0.000031 & 0.007603\\
+
+MG3 & 8 & 0.050 & 2,872 & 29 & 0 & 4 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010038 & 0.000100 & 0.007677\\
+
+MG4 & 1 & 0.050 & 2,879 & 25 & 0 & 7 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008658 & 0.001507 & 0.003471\\
+
+MG4 & 2 & 0.040 & 2,878 & 25 & 0 & 15 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008659 & 0.001888 & 0.004280\\
+
+MG4 & 3 & 0.050 & 2,877 & 25 & 0 & 7 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008676 & 0.002037 & 0.003396\\
+
+MG4 & 4 & 0.040 & 2,876 & 25 & 0 & 17 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008671 & 0.002015 & 0.002881\\
+
+MG4 & 5 & 0.040 & 2,875 & 25 & 0 & 13 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008658 & 0.002012 & 0.002970\\
+
+MG4 & 6 & 0.040 & 2,874 & 25 & 0 & 17 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008683 & 0.001971 & 0.003842\\
+
+MG4 & 7 & 0.040 & 2,873 & 25 & 0 & 18 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008663 & 0.002269 & 0.003038\\
+
+MG4 & 8 & 0.050 & 2,872 & 25 & 0 & 4 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008673 & 0.001795 & 0.002390\\
+
+MG5 & 1 & 0.050 & 2,879 & 32 & 10 & 58 & 22 & 0.1471 & 0.3125 & 0.2000 & 0.010550 & -0.000568 & 0.007341\\
+
+MG5 & 2 & 0.040 & 2,878 & 32 & 14 & 109 & 18 & 0.1138 & 0.4375 & 0.1806 & 0.010637 & -0.001012 & 0.007198\\
+
+MG5 & 3 & 0.050 & 2,877 & 32 & 13 & 84 & 19 & 0.1340 & 0.4062 & 0.2016 & 0.010524 & -0.000317 & 0.005774\\
+
+MG5 & 4 & 0.040 & 2,876 & 32 & 18 & 136 & 14 & 0.1169 & 0.5625 & 0.1935 & 0.010616 & 0.000155 & 0.006640\\
+
+MG5 & 5 & 0.040 & 2,875 & 32 & 18 & 114 & 14 & 0.1364 & 0.5625 & 0.2195 & 0.010607 & -0.000354 & 0.007367\\
+
+MG5 & 6 & 0.040 & 2,874 & 32 & 18 & 66 & 14 & 0.2143 & 0.5625 & 0.3103 & 0.010607 & -0.000494 & 0.006326\\
+
+MG5 & 7 & 0.040 & 2,873 & 32 & 13 & 105 & 19 & 0.1102 & 0.4062 & 0.1733 & 0.010655 & -0.000186 & 0.006631\\
+
+MG5 & 8 & 0.050 & 2,872 & 32 & 12 & 47 & 20 & 0.2034 & 0.3750 & 0.2637 & 0.010597 & 0.000065 & 0.006213\\
+
+\end{longtable}\endgroup
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_reviewer_revision/ev_forecasting/ev_event_metrics_per_mg_horizon.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrrrrrr@{}}
+
+\caption{All 40 site--horizon cells for BHGB.}\\
+
+\toprule
+Site & $h$ & Threshold & Rows & Events & TP & FP & FN & Precision & Recall & F1 & Brier & CITL & ECE\\
+\midrule\endfirsthead
+
+\multicolumn{14}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Site & $h$ & Threshold & Rows & Events & TP & FP & FN & Precision & Recall & F1 & Brier & CITL & ECE\\
+\midrule\endhead
+
+\midrule\multicolumn{14}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+MG1 & 1 & 0.040 & 2,879 & 49 & 20 & 86 & 29 & 0.1887 & 0.4082 & 0.2581 & 0.016475 & -0.007589 & 0.007589\\
+
+MG1 & 2 & 0.040 & 2,878 & 49 & 20 & 85 & 29 & 0.1905 & 0.4082 & 0.2597 & 0.016458 & -0.007664 & 0.007664\\
+
+MG1 & 3 & 0.040 & 2,877 & 49 & 16 & 87 & 33 & 0.1553 & 0.3265 & 0.2105 & 0.016458 & -0.007869 & 0.007869\\
+
+MG1 & 4 & 0.030 & 2,876 & 49 & 20 & 165 & 29 & 0.1081 & 0.4082 & 0.1709 & 0.016517 & -0.007567 & 0.007567\\
+
+MG1 & 5 & 0.030 & 2,875 & 49 & 20 & 160 & 29 & 0.1111 & 0.4082 & 0.1747 & 0.016553 & -0.007440 & 0.007695\\
+
+MG1 & 6 & 0.030 & 2,874 & 49 & 20 & 131 & 29 & 0.1325 & 0.4082 & 0.2000 & 0.016582 & -0.007020 & 0.008962\\
+
+MG1 & 7 & 0.030 & 2,873 & 49 & 20 & 148 & 29 & 0.1190 & 0.4082 & 0.1843 & 0.016590 & -0.006894 & 0.010958\\
+
+MG1 & 8 & 0.030 & 2,872 & 49 & 20 & 139 & 29 & 0.1258 & 0.4082 & 0.1923 & 0.016615 & -0.006941 & 0.009955\\
+
+MG2 & 1 & 0.040 & 2,879 & 19 & 10 & 85 & 9 & 0.1053 & 0.5263 & 0.1754 & 0.006362 & 0.003478 & 0.005076\\
+
+MG2 & 2 & 0.040 & 2,878 & 19 & 11 & 105 & 8 & 0.0948 & 0.5789 & 0.1630 & 0.006367 & 0.003612 & 0.005559\\
+
+MG2 & 3 & 0.040 & 2,877 & 19 & 11 & 105 & 8 & 0.0948 & 0.5789 & 0.1630 & 0.006348 & 0.003872 & 0.006120\\
+
+MG2 & 4 & 0.030 & 2,876 & 19 & 11 & 129 & 8 & 0.0786 & 0.5789 & 0.1384 & 0.006417 & 0.003711 & 0.005599\\
+
+MG2 & 5 & 0.030 & 2,875 & 19 & 11 & 125 & 8 & 0.0809 & 0.5789 & 0.1419 & 0.006418 & 0.003474 & 0.006303\\
+
+MG2 & 6 & 0.030 & 2,874 & 19 & 11 & 125 & 8 & 0.0809 & 0.5789 & 0.1419 & 0.006410 & 0.003794 & 0.005533\\
+
+MG2 & 7 & 0.030 & 2,873 & 19 & 11 & 144 & 8 & 0.0710 & 0.5789 & 0.1264 & 0.006413 & 0.003540 & 0.006087\\
+
+MG2 & 8 & 0.030 & 2,872 & 19 & 11 & 138 & 8 & 0.0738 & 0.5789 & 0.1310 & 0.006429 & 0.003893 & 0.005819\\
+
+MG3 & 1 & 0.040 & 2,879 & 29 & 0 & 152 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009956 & 0.000347 & 0.008548\\
+
+MG3 & 2 & 0.040 & 2,878 & 29 & 0 & 156 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009931 & 0.000482 & 0.003632\\
+
+MG3 & 3 & 0.040 & 2,877 & 29 & 0 & 100 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009968 & 0.000441 & 0.009148\\
+
+MG3 & 4 & 0.030 & 2,876 & 29 & 0 & 212 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009997 & 0.000339 & 0.012031\\
+
+MG3 & 5 & 0.030 & 2,875 & 29 & 0 & 281 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009996 & 0.000173 & 0.009214\\
+
+MG3 & 6 & 0.030 & 2,874 & 29 & 0 & 229 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009994 & -0.000076 & 0.012394\\
+
+MG3 & 7 & 0.030 & 2,873 & 29 & 0 & 238 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010005 & 0.000011 & 0.009075\\
+
+MG3 & 8 & 0.030 & 2,872 & 29 & 0 & 216 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009997 & -0.000174 & 0.009237\\
+
+MG4 & 1 & 0.040 & 2,879 & 25 & 0 & 0 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008658 & 0.002063 & 0.004697\\
+
+MG4 & 2 & 0.040 & 2,878 & 25 & 0 & 0 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008642 & 0.001647 & 0.003631\\
+
+MG4 & 3 & 0.040 & 2,877 & 25 & 0 & 0 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008647 & 0.002117 & 0.004193\\
+
+MG4 & 4 & 0.030 & 2,876 & 25 & 0 & 4 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008639 & 0.001697 & 0.003330\\
+
+MG4 & 5 & 0.030 & 2,875 & 25 & 0 & 11 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008648 & 0.001910 & 0.003320\\
+
+MG4 & 6 & 0.030 & 2,874 & 25 & 1 & 7 & 24 & 0.1250 & 0.0400 & 0.0606 & 0.008605 & 0.001881 & 0.001881\\
+
+MG4 & 7 & 0.030 & 2,873 & 25 & 1 & 14 & 24 & 0.0667 & 0.0400 & 0.0500 & 0.008617 & 0.001655 & 0.002285\\
+
+MG4 & 8 & 0.030 & 2,872 & 25 & 1 & 10 & 24 & 0.0909 & 0.0400 & 0.0556 & 0.008622 & 0.001780 & 0.002079\\
+
+MG5 & 1 & 0.040 & 2,879 & 32 & 18 & 162 & 14 & 0.1000 & 0.5625 & 0.1698 & 0.010558 & -0.000801 & 0.008670\\
+
+MG5 & 2 & 0.040 & 2,878 & 32 & 18 & 168 & 14 & 0.0968 & 0.5625 & 0.1651 & 0.010618 & -0.000642 & 0.007273\\
+
+MG5 & 3 & 0.040 & 2,877 & 32 & 18 & 149 & 14 & 0.1078 & 0.5625 & 0.1809 & 0.010610 & -0.000626 & 0.008645\\
+
+MG5 & 4 & 0.030 & 2,876 & 32 & 18 & 226 & 14 & 0.0738 & 0.5625 & 0.1304 & 0.010664 & -0.000638 & 0.008817\\
+
+MG5 & 5 & 0.030 & 2,875 & 32 & 18 & 228 & 14 & 0.0732 & 0.5625 & 0.1295 & 0.010688 & -0.000490 & 0.007560\\
+
+MG5 & 6 & 0.030 & 2,874 & 32 & 18 & 218 & 14 & 0.0763 & 0.5625 & 0.1343 & 0.010695 & -0.000849 & 0.006834\\
+
+MG5 & 7 & 0.030 & 2,873 & 32 & 18 & 254 & 14 & 0.0662 & 0.5625 & 0.1184 & 0.010694 & -0.000649 & 0.005806\\
+
+MG5 & 8 & 0.030 & 2,872 & 32 & 18 & 246 & 14 & 0.0682 & 0.5625 & 0.1216 & 0.010707 & -0.000926 & 0.005637\\
+
+\end{longtable}\endgroup
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_reviewer_revision/ev_forecasting/ev_event_metrics_per_mg_horizon.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrrrrrr@{}}
+
+\caption{All 40 site--horizon cells for VSP.}\\
+
+\toprule
+Site & $h$ & Threshold & Rows & Events & TP & FP & FN & Precision & Recall & F1 & Brier & CITL & ECE\\
+\midrule\endfirsthead
+
+\multicolumn{14}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Site & $h$ & Threshold & Rows & Events & TP & FP & FN & Precision & Recall & F1 & Brier & CITL & ECE\\
+\midrule\endhead
+
+\midrule\multicolumn{14}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+MG1 & 1 & 0.050 & 2,879 & 49 & 0 & 1 & 49 & 0.0000 & 0.0000 & 0.0000 & 0.016660 & -0.008855 & 0.008892\\
+
+MG1 & 2 & 0.040 & 2,878 & 49 & 20 & 64 & 29 & 0.2381 & 0.4082 & 0.3008 & 0.016434 & -0.007055 & 0.007055\\
+
+MG1 & 3 & 0.050 & 2,877 & 49 & 11 & 37 & 38 & 0.2292 & 0.2245 & 0.2268 & 0.016421 & -0.007292 & 0.007292\\
+
+MG1 & 4 & 0.040 & 2,876 & 49 & 7 & 43 & 42 & 0.1400 & 0.1429 & 0.1414 & 0.016514 & -0.007197 & 0.007197\\
+
+MG1 & 5 & 0.040 & 2,875 & 49 & 15 & 92 & 34 & 0.1402 & 0.3061 & 0.1923 & 0.016532 & -0.006339 & 0.012478\\
+
+MG1 & 6 & 0.040 & 2,874 & 49 & 2 & 53 & 47 & 0.0364 & 0.0408 & 0.0385 & 0.016574 & -0.006382 & 0.010482\\
+
+MG1 & 7 & 0.040 & 2,873 & 49 & 11 & 66 & 38 & 0.1429 & 0.2245 & 0.1746 & 0.016551 & -0.006545 & 0.011183\\
+
+MG1 & 8 & 0.050 & 2,872 & 49 & 2 & 22 & 47 & 0.0833 & 0.0408 & 0.0548 & 0.016525 & -0.006333 & 0.008809\\
+
+MG2 & 1 & 0.050 & 2,879 & 19 & 0 & 0 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006373 & 0.003925 & 0.003925\\
+
+MG2 & 2 & 0.040 & 2,878 & 19 & 0 & 49 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006444 & 0.002818 & 0.008420\\
+
+MG2 & 3 & 0.050 & 2,877 & 19 & 0 & 38 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006470 & 0.002767 & 0.008678\\
+
+MG2 & 4 & 0.040 & 2,876 & 19 & 0 & 36 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006479 & 0.002325 & 0.008756\\
+
+MG2 & 5 & 0.040 & 2,875 & 19 & 0 & 36 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006483 & 0.002643 & 0.008161\\
+
+MG2 & 6 & 0.040 & 2,874 & 19 & 0 & 36 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006455 & 0.002851 & 0.008401\\
+
+MG2 & 7 & 0.040 & 2,873 & 19 & 0 & 37 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006477 & 0.003147 & 0.008400\\
+
+MG2 & 8 & 0.050 & 2,872 & 19 & 0 & 19 & 19 & 0.0000 & 0.0000 & 0.0000 & 0.006456 & 0.002477 & 0.007896\\
+
+MG3 & 1 & 0.050 & 2,879 & 29 & 0 & 0 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009696 & -0.003615 & 0.008792\\
+
+MG3 & 2 & 0.040 & 2,878 & 29 & 0 & 82 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.009978 & 0.000098 & 0.005919\\
+
+MG3 & 3 & 0.050 & 2,877 & 29 & 0 & 36 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010032 & 0.000351 & 0.005520\\
+
+MG3 & 4 & 0.040 & 2,876 & 29 & 0 & 122 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010029 & 0.000026 & 0.006705\\
+
+MG3 & 5 & 0.040 & 2,875 & 29 & 0 & 88 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010024 & -0.000078 & 0.006336\\
+
+MG3 & 6 & 0.040 & 2,874 & 29 & 0 & 75 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010034 & 0.000223 & 0.010485\\
+
+MG3 & 7 & 0.040 & 2,873 & 29 & 0 & 109 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010028 & -0.000031 & 0.007603\\
+
+MG3 & 8 & 0.050 & 2,872 & 29 & 0 & 4 & 29 & 0.0000 & 0.0000 & 0.0000 & 0.010038 & 0.000100 & 0.007677\\
+
+MG4 & 1 & 0.050 & 2,879 & 25 & 1 & 69 & 24 & 0.0143 & 0.0400 & 0.0211 & 0.008669 & 0.003252 & 0.003898\\
+
+MG4 & 2 & 0.040 & 2,878 & 25 & 0 & 15 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008659 & 0.001888 & 0.004280\\
+
+MG4 & 3 & 0.050 & 2,877 & 25 & 0 & 7 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008676 & 0.002037 & 0.003396\\
+
+MG4 & 4 & 0.040 & 2,876 & 25 & 0 & 17 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008671 & 0.002015 & 0.002881\\
+
+MG4 & 5 & 0.040 & 2,875 & 25 & 0 & 13 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008658 & 0.002012 & 0.002970\\
+
+MG4 & 6 & 0.040 & 2,874 & 25 & 0 & 17 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008683 & 0.001971 & 0.003842\\
+
+MG4 & 7 & 0.040 & 2,873 & 25 & 0 & 18 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008663 & 0.002269 & 0.003038\\
+
+MG4 & 8 & 0.050 & 2,872 & 25 & 0 & 4 & 25 & 0.0000 & 0.0000 & 0.0000 & 0.008673 & 0.001795 & 0.002390\\
+
+MG5 & 1 & 0.050 & 2,879 & 32 & 10 & 93 & 22 & 0.0971 & 0.3125 & 0.1481 & 0.010695 & 0.000371 & 0.002544\\
+
+MG5 & 2 & 0.040 & 2,878 & 32 & 14 & 109 & 18 & 0.1138 & 0.4375 & 0.1806 & 0.010637 & -0.001012 & 0.007198\\
+
+MG5 & 3 & 0.050 & 2,877 & 32 & 13 & 84 & 19 & 0.1340 & 0.4062 & 0.2016 & 0.010524 & -0.000317 & 0.005774\\
+
+MG5 & 4 & 0.040 & 2,876 & 32 & 18 & 136 & 14 & 0.1169 & 0.5625 & 0.1935 & 0.010616 & 0.000155 & 0.006640\\
+
+MG5 & 5 & 0.040 & 2,875 & 32 & 18 & 114 & 14 & 0.1364 & 0.5625 & 0.2195 & 0.010607 & -0.000354 & 0.007367\\
+
+MG5 & 6 & 0.040 & 2,874 & 32 & 18 & 66 & 14 & 0.2143 & 0.5625 & 0.3103 & 0.010607 & -0.000494 & 0.006326\\
+
+MG5 & 7 & 0.040 & 2,873 & 32 & 13 & 105 & 19 & 0.1102 & 0.4062 & 0.1733 & 0.010655 & -0.000186 & 0.006631\\
+
+MG5 & 8 & 0.050 & 2,872 & 32 & 12 & 47 & 20 & 0.2034 & 0.3750 & 0.2637 & 0.010597 & 0.000065 & 0.006213\\
+
+\end{longtable}\endgroup
+
+\Needspace{6\baselineskip}\section{Operational performance, risk sensitivity and statistical units}
+
+Grid-energy cost uses local Pacific time-of-use prices. The coincident peak is $\max_t\sum_m E_{m,t}^{\mathrm{grid}}/\Delta t$, distinct from the maximum single-site import $\max_{t,m} E_{m,t}^{\mathrm{grid}}/\Delta t$. On the reference realization, C4 and C10 meet all EV service requirements (1440.820 kWh). The coincident peak decreases by 8.514\% and grid-energy cost increases by 4.514\%; the single-site peak is unchanged. The nominal peak reduction is descriptive.
+
+\Needspace{10\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/operating/nominal/nominal_peaks_and_grid.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrr@{}}
+
+\caption{Nominal operating comparisons (30-day reference realization).}\\
+
+\toprule
+Case & Grid import (kWh) & Grid cost (USD) & Aggregate peak (kW) & Site peak (kW) & Peak site & Sent (kWh) & Delivered (kWh)\\
+\midrule\endfirsthead
+
+\multicolumn{8}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Case & Grid import (kWh) & Grid cost (USD) & Aggregate peak (kW) & Site peak (kW) & Peak site & Sent (kWh) & Delivered (kWh)\\
+\midrule\endhead
+
+\midrule\multicolumn{8}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+C10 & 826.618331 & 176.763700 & 17.92265 & 10.26688 & MG2 & 293.053943 & 293.053195\\
+
+C11 & 800.113297 & 169.545152 & 17.92265 & 10.26688 & MG2 & 294.888162 & 294.887592\\
+
+C12 & 826.618331 & 176.763700 & 17.92265 & 10.26688 & MG2 & 293.053943 & 293.053195\\
+
+C4 & 809.356487 & 169.129748 & 19.59065 & 10.26688 & MG2 & 301.868131 & 301.867603\\
+
+C8 & 811.218155 & 169.829525 & 21.10265 & 10.26688 & MG2 & 298.993007 & 298.992520\\
+
+C9 & 826.618062 & 176.763653 & 17.92265 & 10.26688 & MG2 & 293.053944 & 293.053464\\
+
+\end{longtable}\endgroup
+
+\Needspace{11\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_transaction_authoritative/tables/Table_N06_C1_C4_C8_C12_case_comparison.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrr@{}}
+
+\caption{Principal operational case outcomes from the transaction-authoritative record.}\\
+
+\toprule
+Case & Served (kWh) & PV utilisation & Curtailment (kWh) & Grid (kWh) & Cost (USD) & P2P delivered (kWh) & Jain index & Eligible\\
+\midrule\endfirsthead
+
+\multicolumn{9}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Case & Served (kWh) & PV utilisation & Curtailment (kWh) & Grid (kWh) & Cost (USD) & P2P delivered (kWh) & Jain index & Eligible\\
+\midrule\endhead
+
+\midrule\multicolumn{9}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+C1 & 1440.820 & 0.19802 & 1192.589 & 1146.362 & 256.547 & 176.353 & 0.822159 & Yes\\
+
+C4 & 1440.820 & 0.42464 & 855.584 & 809.356 & 169.130 & 301.868 & 0.907819 & Yes\\
+
+C8 & 1440.820 & 0.42339 & 857.445 & 811.218 & 169.830 & 298.993 & 0.901763 & Yes\\
+
+C9 & 1440.820 & 0.41303 & 872.845 & 826.618 & 176.764 & 293.053 & 0.896228 & Yes\\
+
+C10 & 1440.820 & 0.41303 & 872.845 & 826.618 & 176.764 & 293.053 & 0.897078 & Yes\\
+
+C11 & 1440.820 & 0.43086 & 846.340 & 800.113 & 169.545 & 294.888 & 0.920839 & Yes\\
+
+C12 & 1440.820 & 0.41303 & 872.845 & 826.618 & 176.764 & 293.053 & 0.897078 & Yes\\
+
+\end{longtable}\endgroup
+
+The daily analysis reports 30 matched units from ten seeds. Within-seed dependence limits inference. The seed sensitivity treats each three-day normal run as one unit, and uses six varying metrics. Both analyses use two-sided paired Wilcoxon tests with Holm correction within their respective families. Seed-level energy and cost differences are three-day totals; peak differences compare maxima over each three-day run. Values with magnitude at most $10^{-9}$ are also zeroed in the sensitivity test. Neither peak test demonstrates a statistically supported reduction.
+
+\Needspace{12\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/statistics/normal_matched_days.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrc@{}}
+
+\caption{Matched normal-day comparison: means, paired differences, intervals and Holm-adjusted tests.}\\
+
+\toprule
+Metric & C4 mean & C10 mean & Mean delta & 95\% low & 95\% high & Raw $p$ & Holm $p$ & Rank-biserial & Significant\\
+\midrule\endfirsthead
+
+\multicolumn{10}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Metric & C4 mean & C10 mean & Mean delta & 95\% low & 95\% high & Raw $p$ & Holm $p$ & Rank-biserial & Significant\\
+\midrule\endhead
+
+\midrule\multicolumn{10}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+grid import kwh & 27.9406 & 28.0776 & 0.1370 & -0.0780 & 0.3519 & 0.00458 & 0.03208 & 0.6239 & Yes\\
+
+grid energy cost & 5.8633 & 5.9693 & 0.1060 & 0.0521 & 0.1600 & 0.00014 & 0.00114 & 0.8227 & Yes\\
+
+pv utilization & 0.6154 & 0.6089 & -0.0065 & -0.0151 & 0.0022 & 0.01387 & 0.06935 & -0.6324 & No\\
+
+curtailment kwh & 35.5647 & 35.7016 & 0.1370 & -0.0780 & 0.3519 & 0.00822 & 0.04934 & 0.6324 & Yes\\
+
+peak grid kw & 9.5429 & 9.1898 & -0.3531 & -0.7671 & 0.0609 & 0.07465 & 0.29859 & -0.5604 & No\\
+
+p2p delivered kwh & 8.1366 & 8.2956 & 0.1591 & -0.1366 & 0.4547 & 0.28937 & 0.86810 & 0.2258 & No\\
+
+reliability & 1.0000 & 1.0000 & 0.0000 & 0.0000 & 0.0000 & 1.00000 & 1.00000 & 0.0000 & No\\
+
+deadline completion rate & 1.0000 & 1.0000 & 0.0000 & 0.0000 & 0.0000 & 1.00000 & 1.00000 & 0.0000 & No\\
+
+\end{longtable}\endgroup
+
+\noindent{\footnotesize These stored intervals are paired mean intervals; days are not treated as independent physical field trials.\par}
+
+\Needspace{10\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/statistics/seed_sensitivity.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrr@{}}
+
+\caption{Ten seed-level sensitivity units: raw and zeroed signed-rank results.}\\
+
+\toprule
+Metric & Mean delta & Median delta & Positive & Negative & Near zero & Raw $p$ & Raw Holm & Zeroed $p$ & Zeroed Holm\\
+\midrule\endfirsthead
+
+\multicolumn{10}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Metric & Mean delta & Median delta & Positive & Negative & Near zero & Raw $p$ & Raw Holm & Zeroed $p$ & Zeroed Holm\\
+\midrule\endhead
+
+\midrule\multicolumn{10}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+grid import kwh & 0.4110 & 0.4200 & 8 & 2 & 0 & 0.13086 & 0.52344 & 0.13086 & 0.52344\\
+
+grid energy cost & 0.3181 & 0.3832 & 9 & 1 & 0 & 0.00391 & 0.02344 & 0.00391 & 0.02344\\
+
+curtailment kwh & 0.4109 & 0.4199 & 7 & 2 & 1 & 0.16406 & 0.52344 & 0.16406 & 0.52344\\
+
+p2p delivered kwh & 0.4772 & 0.7446 & 7 & 3 & 0 & 0.19336 & 0.52344 & 0.19336 & 0.52344\\
+
+peak grid kw & -0.8391 & -0.0139 & 1 & 5 & 4 & 0.09375 & 0.46875 & 0.09375 & 0.46875\\
+
+pv utilization & -0.0010 & -0.0023 & 2 & 6 & 2 & 0.57031 & 0.57031 & 0.74219 & 0.74219\\
+
+\end{longtable}\endgroup
+
+\Needspace{13\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/statistics/normal_seed_deltas.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrr@{}}
+
+\caption{All ten seed-level three-day differences (C10 minus C4).}\\
+
+\toprule
+Seed & Grid (kWh) & Cost (USD) & Curtailment (kWh) & Delivered (kWh) & Peak (kW) & PV utilisation\\
+\midrule\endfirsthead
+
+\multicolumn{7}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Seed & Grid (kWh) & Cost (USD) & Curtailment (kWh) & Delivered (kWh) & Peak (kW) & PV utilisation\\
+\midrule\endhead
+
+\midrule\multicolumn{7}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+20260812 & -0.45107 & 0.17717 & -0.45108 & 1.67545 & -0.02788 & 0.008992\\
+
+20260813 & 0.55550 & 0.16165 & 0.55533 & 1.63481 & -0.30071 & -0.005621\\
+
+20260814 & -1.20545 & -0.08715 & -1.20549 & 1.12994 & -3.28501 & 0.008385\\
+
+20260815 & 1.17870 & 0.47367 & 1.17858 & -1.31870 & -2.72678 & -0.004912\\
+
+20260816 & 0.00002 & 0.27419 & 0.00000 & 0.43959 & 0.09496 & 0.000000\\
+
+20260817 & 0.70545 & 0.58355 & 0.70546 & -0.17919 & 0.00000 & -0.003036\\
+
+20260818 & 1.49803 & 0.36834 & 1.49792 & -0.98086 & 0.00000 & -0.004459\\
+
+20260819 & 0.00001 & 0.42525 & 0.00000 & 1.21434 & 0.00000 & 0.000000\\
+
+20260820 & 1.54393 & 0.40674 & 1.54395 & 0.10676 & -2.14577 & -0.008049\\
+
+20260821 & 0.28447 & 0.39798 & 0.28444 & 1.04970 & 0.00000 & -0.001480\\
+
+\end{longtable}\endgroup
+
+Risk sensitivity varies CVaR weight, confidence and scenario count one at a time. Daily costs are repriced from local dates to reconcile the 30-day energy cost. The default daily mean, 95th percentile and worst daily cost are 5.892123, 11.046191 and 12.069260 USD. The studies are descriptive single-realisation sensitivities rather than a claim of a globally optimal parameter set.
+
+\Needspace{13\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/risk/risk_pareto_summary.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrr@{}}
+
+\caption{All ten risk sensitivity settings with corrected daily cost statistics.}\\
+
+\toprule
+$\lambda$ & $\alpha$ & Scenarios & Grid (kWh) & Cost (USD) & Peak (kW) & Mean day (USD) & p95 day (USD) & Worst day (USD) & Feasible\\
+\midrule\endfirsthead
+
+\multicolumn{10}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+$\lambda$ & $\alpha$ & Scenarios & Grid (kWh) & Cost (USD) & Peak (kW) & Mean day (USD) & p95 day (USD) & Worst day (USD) & Feasible\\
+\midrule\endhead
+
+\midrule\multicolumn{10}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+0.25 & 0.90 & 30 & 826.801 & 176.900 & 17.9227 & 5.896668 & 11.046191 & 12.069260 & Yes\\
+
+0.25 & 0.99 & 30 & 827.632 & 176.898 & 20.9437 & 5.896598 & 11.061863 & 12.068046 & Yes\\
+
+0.00 & 0.95 & 30 & 875.956 & 187.469 & 18.3319 & 6.248956 & 11.284530 & 12.086090 & Yes\\
+
+0.10 & 0.95 & 30 & 830.998 & 177.920 & 17.9227 & 5.930674 & 11.052127 & 12.069260 & Yes\\
+
+0.25 & 0.95 & 30 & 826.618 & 176.764 & 17.9227 & 5.892123 & 11.046191 & 12.069260 & Yes\\
+
+0.50 & 0.95 & 30 & 818.455 & 174.823 & 17.9227 & 5.827447 & 11.046146 & 12.069260 & Yes\\
+
+1.00 & 0.95 & 30 & 807.929 & 172.713 & 17.9227 & 5.757110 & 11.097603 & 12.069260 & Yes\\
+
+0.25 & 0.95 & 10 & 828.357 & 176.741 & 17.9227 & 5.891355 & 11.037803 & 12.081617 & Yes\\
+
+0.25 & 0.95 & 20 & 827.214 & 176.568 & 20.5093 & 5.885595 & 11.036188 & 12.069260 & Yes\\
+
+0.25 & 0.95 & 50 & 824.115 & 177.129 & 17.9227 & 5.904316 & 11.108540 & 12.069260 & Yes\\
+
+\end{longtable}\endgroup
+
+\subsection{Stress-condition comparisons}
+
+Ten seeds and 14 conditions form 140 pairs: 80 eligible, 40 with service failure and 20 with network failure. All 40 recomputed C10 cases pass numerical checks, but only 30 meet the operational eligibility criteria. The four corrected stress conditions use common scheduler grid and exchange limits; the remaining runs retain archived results. The regenerated forecast draws are not assumed identical to historical stochastic draws. The cost and grid-energy differences in the following table use daily means across all pairs (including failures); peak differences use three-day maxima. Ineligible cases remain visible rather than being counted as evidence of superior operation.
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/stress/C10_minus_C4_by_condition.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrrrr@{}}
+
+\caption{Complete 14-condition summary of matched C10 minus C4 differences.}\\
+
+\toprule
+Condition & Pairs & Eligible & Service fail & Network fail & C4 back-off & C10 back-off & Mean grid/day & Min grid/day & Max grid/day & Cost/day & Peak delta (kW)\\
+\midrule\endfirsthead
+
+\multicolumn{12}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Condition & Pairs & Eligible & Service fail & Network fail & C4 back-off & C10 back-off & Mean grid/day & Min grid/day & Max grid/day & Cost/day & Peak delta (kW)\\
+\midrule\endhead
+
+\midrule\multicolumn{12}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+arrival burst & 10 & 10 & 0 & 0 & 0 & 0 & -0.0064 & -1.3052 & 0.5146 & 0.0890 & -0.8391\\
+
+early departure & 10 & 0 & 10 & 0 & 0 & 0 & -0.0181 & -1.4494 & 0.4495 & 0.0777 & -0.4241\\
+
+ev surge low pv & 10 & 0 & 10 & 0 & 0 & 0 & 0.1446 & -0.5428 & 0.8805 & 0.1155 & -0.7207\\
+
+forecast error congestion & 10 & 10 & 0 & 0 & 0 & 0 & 0.2535 & -0.5127 & 0.8436 & 0.1251 & -1.3720\\
+
+high loading & 10 & 0 & 10 & 0 & 0 & 0 & 0.1684 & -0.4111 & 0.8856 & 0.1316 & 0.0684\\
+
+high surplus & 10 & 10 & 0 & 0 & 0 & 0 & -0.1144 & -1.5558 & 0.5573 & 0.0412 & -0.8391\\
+
+line outage & 10 & 0 & 0 & 10 & 2,223 & 2,268 & 0.2960 & -0.0467 & 0.7301 & 0.1347 & -0.8391\\
+
+low pv high ev & 10 & 0 & 10 & 0 & 0 & 0 & 0.1503 & -0.5428 & 1.1438 & 0.1237 & -0.8351\\
+
+midday cloud drop & 10 & 10 & 0 & 0 & 0 & 0 & 0.4320 & -0.0538 & 1.3482 & 0.1710 & -0.8391\\
+
+normal & 10 & 10 & 0 & 0 & 0 & 0 & 0.1370 & -0.4018 & 0.5146 & 0.1060 & -0.8391\\
+
+outage forecast error & 10 & 0 & 0 & 10 & 2,349 & 2,361 & 0.1552 & -0.4022 & 0.7884 & 0.1197 & -0.8391\\
+
+pcc stress & 10 & 10 & 0 & 0 & 0 & 0 & 0.1325 & -0.4090 & 0.4993 & 0.1050 & -1.0594\\
+
+rapid ramp & 10 & 10 & 0 & 0 & 0 & 0 & 0.3757 & 0.0000 & 1.1737 & 0.1567 & -1.1048\\
+
+tie congestion & 10 & 10 & 0 & 0 & 0 & 0 & 0.0830 & -0.4018 & 0.5146 & 0.0904 & -1.3720\\
+
+\end{longtable}\endgroup
+
+\noindent{\footnotesize Grid columns are kWh/day and cost/day is USD/day. Condition means include ineligible pairs; failure counts must be considered when interpreting any apparent improvement.\par}
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/stress/C10_minus_C4_pairs.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrrr@{}}
+
+\caption{All 140 stress pairs, including ineligible comparisons (C10 minus C4).}\\
+
+\toprule
+Condition & Seed & Eligible & Service fail & Network fail & Grid/day (kWh) & Cost/day (USD) & Peak (kW) & Served (kWh) & Unmet (kWh) & C10 origin\\
+\midrule\endfirsthead
+
+\multicolumn{11}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Condition & Seed & Eligible & Service fail & Network fail & Grid/day (kWh) & Cost/day (USD) & Peak (kW) & Served (kWh) & Unmet (kWh) & C10 origin\\
+\midrule\endhead
+
+\midrule\multicolumn{11}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+arrival burst & 20260812 & Yes & No & No & -0.1504 & 0.1062 & -0.0279 & 0.0000 & 0.0000 & archived\\
+
+arrival burst & 20260813 & Yes & No & No & 0.0911 & 0.0521 & -0.3007 & 0.0000 & 0.0000 & archived\\
+
+arrival burst & 20260814 & Yes & No & No & -1.3052 & -0.1917 & -3.2850 & 0.0000 & 0.0000 & archived\\
+
+arrival burst & 20260815 & Yes & No & No & 0.3929 & 0.1798 & -2.7268 & 0.0000 & 0.0000 & archived\\
+
+arrival burst & 20260816 & Yes & No & No & 0.0000 & 0.1287 & 0.0950 & 0.0000 & 0.0000 & archived\\
+
+arrival burst & 20260817 & Yes & No & No & 0.0000 & 0.1119 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+arrival burst & 20260818 & Yes & No & No & 0.3929 & 0.1100 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+arrival burst & 20260819 & Yes & No & No & 0.0000 & 0.1552 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+arrival burst & 20260820 & Yes & No & No & 0.5146 & 0.1356 & -2.1458 & 0.0000 & 0.0000 & archived\\
+
+arrival burst & 20260821 & Yes & No & No & 0.0000 & 0.1019 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+early departure & 20260812 & No & Yes & No & -0.1375 & 0.1638 & -0.3171 & 0.0000 & 0.0000 & archived\\
+
+early departure & 20260813 & No & Yes & No & -0.2748 & 0.0013 & -1.3028 & 0.0000 & 0.0000 & archived\\
+
+early departure & 20260814 & No & Yes & No & -1.4494 & -0.2174 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+early departure & 20260815 & No & Yes & No & 0.3929 & 0.1590 & -2.5678 & 0.0000 & 0.0000 & archived\\
+
+early departure & 20260816 & No & Yes & No & 0.0000 & 0.0350 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+early departure & 20260817 & No & Yes & No & 0.2352 & 0.1263 & -0.0530 & 0.0000 & 0.0000 & archived\\
+
+early departure & 20260818 & No & Yes & No & 0.4429 & 0.1125 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+early departure & 20260819 & No & Yes & No & 0.0000 & 0.1861 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+early departure & 20260820 & No & Yes & No & 0.4495 & 0.1001 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+early departure & 20260821 & No & Yes & No & 0.1600 & 0.1102 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+ev surge low pv & 20260812 & No & Yes & No & 0.0000 & 0.1853 & -2.5570 & 0.0000 & 0.0000 & archived\\
+
+ev surge low pv & 20260813 & No & Yes & No & -0.0869 & 0.0183 & -0.3007 & 0.0000 & 0.0000 & archived\\
+
+ev surge low pv & 20260814 & No & Yes & No & 0.0837 & 0.0762 & -1.1148 & 0.0000 & 0.0000 & archived\\
+
+ev surge low pv & 20260815 & No & Yes & No & 0.5464 & 0.2278 & -0.0004 & 0.0000 & 0.0000 & archived\\
+
+ev surge low pv & 20260816 & No & Yes & No & -0.5428 & 0.0577 & -1.4728 & 0.0000 & 0.0000 & archived\\
+
+ev surge low pv & 20260817 & No & Yes & No & 0.8805 & 0.2023 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+ev surge low pv & 20260818 & No & Yes & No & 0.4219 & 0.1226 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+ev surge low pv & 20260819 & No & Yes & No & 0.0000 & 0.1614 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+ev surge low pv & 20260820 & No & Yes & No & 0.1430 & 0.0364 & -1.2222 & 0.0000 & 0.0000 & archived\\
+
+ev surge low pv & 20260821 & No & Yes & No & 0.0000 & 0.0672 & -0.5392 & 0.0000 & 0.0000 & archived\\
+
+forecast error congestion & 20260812 & Yes & No & No & -0.5127 & -0.0134 & -0.3452 & 0.0000 & 0.0000 & corrected rerun\\
+
+forecast error congestion & 20260813 & Yes & No & No & -0.0622 & 0.0185 & -1.0723 & 0.0000 & 0.0000 & corrected rerun\\
+
+forecast error congestion & 20260814 & Yes & No & No & 0.5900 & 0.1104 & -4.0922 & 0.0000 & 0.0000 & corrected rerun\\
+
+forecast error congestion & 20260815 & Yes & No & No & 0.6447 & 0.2109 & -2.7268 & 0.0000 & 0.0000 & corrected rerun\\
+
+forecast error congestion & 20260816 & Yes & No & No & 0.0000 & 0.0791 & -3.4810 & 0.0000 & 0.0000 & corrected rerun\\
+
+forecast error congestion & 20260817 & Yes & No & No & 0.3951 & 0.2097 & 0.0000 & 0.0000 & 0.0000 & corrected rerun\\
+
+forecast error congestion & 20260818 & Yes & No & No & 0.8436 & 0.2011 & 0.0000 & 0.0000 & 0.0000 & corrected rerun\\
+
+forecast error congestion & 20260819 & Yes & No & No & 0.0000 & 0.1663 & 0.0000 & 0.0000 & 0.0000 & corrected rerun\\
+
+forecast error congestion & 20260820 & Yes & No & No & 0.5334 & 0.1336 & -2.0027 & 0.0000 & 0.0000 & corrected rerun\\
+
+forecast error congestion & 20260821 & Yes & No & No & 0.1032 & 0.1345 & 0.0000 & 0.0000 & 0.0000 & corrected rerun\\
+
+high loading & 20260812 & No & Yes & No & 0.1164 & 0.1665 & -0.0279 & 0.0000 & 0.0000 & corrected rerun\\
+
+high loading & 20260813 & No & Yes & No & 0.3005 & 0.1074 & -0.3007 & 0.0000 & 0.0000 & corrected rerun\\
+
+high loading & 20260814 & No & Yes & No & 0.0421 & 0.0977 & -1.1148 & 0.0000 & 0.0000 & corrected rerun\\
+
+high loading & 20260815 & No & Yes & No & 0.4843 & 0.1970 & -1.0796 & 0.0000 & 0.0000 & corrected rerun\\
+
+high loading & 20260816 & No & Yes & No & -0.4111 & 0.0556 & -1.4728 & 0.0000 & 0.0000 & corrected rerun\\
+
+high loading & 20260817 & No & Yes & No & 0.0108 & 0.1583 & 0.0000 & 0.0000 & 0.0000 & corrected rerun\\
+
+high loading & 20260818 & No & Yes & No & 0.8856 & 0.1817 & 0.0000 & 0.0000 & 0.0000 & corrected rerun\\
+
+high loading & 20260819 & No & Yes & No & 0.0000 & 0.1655 & 0.0000 & 0.0000 & 0.0000 & corrected rerun\\
+
+high loading & 20260820 & No & Yes & No & 0.1806 & 0.1288 & 5.2190 & 0.0000 & 0.0000 & corrected rerun\\
+
+high loading & 20260821 & No & Yes & No & 0.0747 & 0.0573 & -0.5392 & 0.0000 & 0.0000 & corrected rerun\\
+
+high surplus & 20260812 & Yes & No & No & -0.4104 & 0.0064 & -0.0279 & 0.0000 & 0.0000 & archived\\
+
+high surplus & 20260813 & Yes & No & No & -0.2181 & -0.0422 & -0.3007 & 0.0000 & 0.0000 & archived\\
+
+high surplus & 20260814 & Yes & No & No & -1.5558 & -0.2417 & -3.2850 & 0.0000 & 0.0000 & archived\\
+
+high surplus & 20260815 & Yes & No & No & 0.2125 & 0.1067 & -2.7268 & 0.0000 & 0.0000 & archived\\
+
+high surplus & 20260816 & Yes & No & No & 0.0284 & 0.0511 & 0.0950 & 0.0000 & 0.0000 & archived\\
+
+high surplus & 20260817 & Yes & No & No & 0.1560 & 0.1480 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+high surplus & 20260818 & Yes & No & No & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+high surplus & 20260819 & Yes & No & No & 0.0000 & 0.1177 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+high surplus & 20260820 & Yes & No & No & 0.5573 & 0.1349 & -2.1458 & 0.0000 & 0.0000 & archived\\
+
+high surplus & 20260821 & Yes & No & No & 0.0864 & 0.1309 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+line outage & 20260812 & No & No & Yes & 0.4081 & 0.1596 & -0.0279 & 0.0000 & 0.0000 & archived\\
+
+line outage & 20260813 & No & No & Yes & 0.7301 & 0.1520 & -0.3007 & 0.0000 & 0.0000 & archived\\
+
+line outage & 20260814 & No & No & Yes & -0.0252 & 0.0387 & -3.2850 & 0.0000 & 0.0000 & archived\\
+
+line outage & 20260815 & No & No & Yes & -0.0467 & 0.0788 & -2.7268 & 0.0000 & 0.0000 & archived\\
+
+line outage & 20260816 & No & No & Yes & 0.1465 & 0.1178 & 0.0950 & 0.0000 & 0.0000 & archived\\
+
+line outage & 20260817 & No & No & Yes & 0.1754 & 0.1838 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+line outage & 20260818 & No & No & Yes & 0.1724 & 0.0639 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+line outage & 20260819 & No & No & Yes & 0.4048 & 0.2146 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+line outage & 20260820 & No & No & Yes & 0.5502 & 0.1420 & -2.1458 & 0.0000 & 0.0000 & archived\\
+
+line outage & 20260821 & No & No & Yes & 0.4447 & 0.1956 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+low pv high ev & 20260812 & No & Yes & No & 0.0000 & 0.2108 & -2.9362 & 0.0000 & 0.0000 & archived\\
+
+low pv high ev & 20260813 & No & Yes & No & 0.0431 & 0.0473 & -0.3007 & 0.0000 & 0.0000 & archived\\
+
+low pv high ev & 20260814 & No & Yes & No & 0.0837 & 0.0762 & -1.1148 & 0.0000 & 0.0000 & archived\\
+
+low pv high ev & 20260815 & No & Yes & No & 0.5464 & 0.2198 & -0.7652 & 0.0000 & 0.0000 & archived\\
+
+low pv high ev & 20260816 & No & Yes & No & -0.5428 & 0.0484 & -1.4728 & 0.0000 & 0.0000 & archived\\
+
+low pv high ev & 20260817 & No & Yes & No & 0.0108 & 0.0640 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+low pv high ev & 20260818 & No & Yes & No & 1.1438 & 0.2796 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+low pv high ev & 20260819 & No & Yes & No & 0.0000 & 0.1472 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+low pv high ev & 20260820 & No & Yes & No & 0.1435 & 0.0365 & -1.2222 & 0.0000 & 0.0000 & archived\\
+
+low pv high ev & 20260821 & No & Yes & No & 0.0747 & 0.1067 & -0.5392 & 0.0000 & 0.0000 & archived\\
+
+midday cloud drop & 20260812 & Yes & No & No & 0.0000 & 0.1145 & -0.0279 & 0.0000 & 0.0000 & archived\\
+
+midday cloud drop & 20260813 & Yes & No & No & -0.0538 & 0.0276 & -0.3007 & 0.0000 & 0.0000 & archived\\
+
+midday cloud drop & 20260814 & Yes & No & No & 0.7097 & 0.1384 & -3.2850 & 0.0000 & 0.0000 & archived\\
+
+midday cloud drop & 20260815 & Yes & No & No & 0.7015 & 0.2207 & -2.7268 & 0.0000 & 0.0000 & archived\\
+
+midday cloud drop & 20260816 & Yes & No & No & 0.1566 & 0.1207 & 0.0950 & 0.0000 & 0.0000 & archived\\
+
+midday cloud drop & 20260817 & Yes & No & No & 0.2351 & 0.2166 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+midday cloud drop & 20260818 & Yes & No & No & 1.3482 & 0.3195 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+midday cloud drop & 20260819 & Yes & No & No & 0.0000 & 0.1915 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+midday cloud drop & 20260820 & Yes & No & No & 0.8745 & 0.2029 & -2.1458 & 0.0000 & 0.0000 & archived\\
+
+midday cloud drop & 20260821 & Yes & No & No & 0.3485 & 0.1571 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+normal & 20260812 & Yes & No & No & -0.1504 & 0.0591 & -0.0279 & 0.0000 & 0.0000 & archived\\
+
+normal & 20260813 & Yes & No & No & 0.1852 & 0.0539 & -0.3007 & 0.0000 & 0.0000 & archived\\
+
+normal & 20260814 & Yes & No & No & -0.4018 & -0.0291 & -3.2850 & 0.0000 & 0.0000 & archived\\
+
+normal & 20260815 & Yes & No & No & 0.3929 & 0.1579 & -2.7268 & 0.0000 & 0.0000 & archived\\
+
+normal & 20260816 & Yes & No & No & 0.0000 & 0.0914 & 0.0950 & 0.0000 & 0.0000 & archived\\
+
+normal & 20260817 & Yes & No & No & 0.2352 & 0.1945 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+normal & 20260818 & Yes & No & No & 0.4993 & 0.1228 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+normal & 20260819 & Yes & No & No & 0.0000 & 0.1418 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+normal & 20260820 & Yes & No & No & 0.5146 & 0.1356 & -2.1458 & 0.0000 & 0.0000 & archived\\
+
+normal & 20260821 & Yes & No & No & 0.0948 & 0.1327 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+outage forecast error & 20260812 & No & No & Yes & 0.5688 & 0.2073 & -0.0279 & 0.0000 & 0.0000 & archived\\
+
+outage forecast error & 20260813 & No & No & Yes & 0.7884 & 0.1767 & -0.3007 & 0.0000 & 0.0000 & archived\\
+
+outage forecast error & 20260814 & No & No & Yes & 0.0727 & 0.0276 & -3.2850 & 0.0000 & 0.0000 & archived\\
+
+outage forecast error & 20260815 & No & No & Yes & -0.1588 & 0.0656 & -2.7268 & 0.0000 & 0.0000 & archived\\
+
+outage forecast error & 20260816 & No & No & Yes & 0.0020 & 0.0958 & 0.0950 & 0.0000 & 0.0000 & archived\\
+
+outage forecast error & 20260817 & No & No & Yes & -0.4022 & 0.1064 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+outage forecast error & 20260818 & No & No & Yes & -0.0812 & 0.0347 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+outage forecast error & 20260819 & No & No & Yes & 0.4031 & 0.2647 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+outage forecast error & 20260820 & No & No & Yes & 0.0451 & 0.0453 & -2.1458 & 0.0000 & 0.0000 & archived\\
+
+outage forecast error & 20260821 & No & No & Yes & 0.3146 & 0.1725 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+pcc stress & 20260812 & Yes & No & No & -0.2711 & 0.0892 & -0.0279 & 0.0000 & 0.0000 & corrected rerun\\
+
+pcc stress & 20260813 & Yes & No & No & 0.2879 & 0.0992 & -0.3007 & 0.0000 & 0.0000 & corrected rerun\\
+
+pcc stress & 20260814 & Yes & No & No & -0.4090 & 0.0181 & -3.2850 & 0.0000 & 0.0000 & corrected rerun\\
+
+pcc stress & 20260815 & Yes & No & No & 0.3929 & 0.1385 & -2.7268 & 0.0000 & 0.0000 & corrected rerun\\
+
+pcc stress & 20260816 & Yes & No & No & 0.0000 & 0.0555 & -2.1080 & 0.0000 & 0.0000 & corrected rerun\\
+
+pcc stress & 20260817 & Yes & No & No & 0.2352 & 0.1569 & 0.0000 & 0.0000 & 0.0000 & corrected rerun\\
+
+pcc stress & 20260818 & Yes & No & No & 0.4993 & 0.1228 & 0.0000 & 0.0000 & 0.0000 & corrected rerun\\
+
+pcc stress & 20260819 & Yes & No & No & 0.0000 & 0.1353 & 0.0000 & 0.0000 & 0.0000 & corrected rerun\\
+
+pcc stress & 20260820 & Yes & No & No & 0.4946 & 0.1547 & -2.1458 & 0.0000 & 0.0000 & corrected rerun\\
+
+pcc stress & 20260821 & Yes & No & No & 0.0948 & 0.0793 & 0.0000 & 0.0000 & 0.0000 & corrected rerun\\
+
+rapid ramp & 20260812 & Yes & No & No & 0.0000 & 0.1028 & -2.6843 & 0.0000 & 0.0000 & archived\\
+
+rapid ramp & 20260813 & Yes & No & No & 0.0459 & 0.0455 & -0.3007 & 0.0000 & 0.0000 & archived\\
+
+rapid ramp & 20260814 & Yes & No & No & 0.3138 & 0.0183 & -3.2850 & 0.0000 & 0.0000 & archived\\
+
+rapid ramp & 20260815 & Yes & No & No & 0.7004 & 0.2208 & -2.7268 & 0.0000 & 0.0000 & archived\\
+
+rapid ramp & 20260816 & Yes & No & No & 0.0000 & 0.0957 & 0.0950 & 0.0000 & 0.0000 & archived\\
+
+rapid ramp & 20260817 & Yes & No & No & 0.2351 & 0.1937 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+rapid ramp & 20260818 & Yes & No & No & 1.1737 & 0.3336 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+rapid ramp & 20260819 & Yes & No & No & 0.0000 & 0.1642 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+rapid ramp & 20260820 & Yes & No & No & 0.4902 & 0.1332 & -2.1458 & 0.0000 & 0.0000 & archived\\
+
+rapid ramp & 20260821 & Yes & No & No & 0.7975 & 0.2591 & 0.0000 & 0.0000 & 0.0000 & archived\\
+
+tie congestion & 20260812 & Yes & No & No & -0.3810 & 0.0046 & -0.3452 & 0.0000 & 0.0000 & corrected rerun\\
+
+tie congestion & 20260813 & Yes & No & No & -0.1386 & -0.0044 & -1.0723 & 0.0000 & 0.0000 & corrected rerun\\
+
+tie congestion & 20260814 & Yes & No & No & -0.4018 & -0.0406 & -4.0922 & 0.0000 & 0.0000 & corrected rerun\\
+
+tie congestion & 20260815 & Yes & No & No & 0.3929 & 0.1587 & -2.7268 & 0.0000 & 0.0000 & corrected rerun\\
+
+tie congestion & 20260816 & Yes & No & No & 0.0000 & 0.0914 & -3.4810 & 0.0000 & 0.0000 & corrected rerun\\
+
+tie congestion & 20260817 & Yes & No & No & 0.2499 & 0.1788 & 0.0000 & 0.0000 & 0.0000 & corrected rerun\\
+
+tie congestion & 20260818 & Yes & No & No & 0.4993 & 0.1228 & 0.0000 & 0.0000 & 0.0000 & corrected rerun\\
+
+tie congestion & 20260819 & Yes & No & No & 0.0000 & 0.1202 & 0.0000 & 0.0000 & 0.0000 & corrected rerun\\
+
+tie congestion & 20260820 & Yes & No & No & 0.5146 & 0.1402 & -2.0027 & 0.0000 & 0.0000 & corrected rerun\\
+
+tie congestion & 20260821 & Yes & No & No & 0.0948 & 0.1327 & 0.0000 & 0.0000 & 0.0000 & corrected rerun\\
+
+\end{longtable}\endgroup
+
+\Needspace{6\baselineskip}\section{Market-layer validation and matched allocation}
+
+The C9--C10 ablation uses 70 matched three-day units with the same pre-market charging schedules. Only 40 pairs are eligible. The two-sided planned-to-realised exchange discrepancy is the sum of absolute differences between planned and realised buying and selling. Across eligible pairs the mean discrepancy falls from 35.124441 to 25.981619 kWh, while mean delivered energy changes by only $-0.000040$ kWh and Jain index by $-0.002698$. Both have zero rejected proposals on eligible runs. Fewer rejected proposals across all pairs primarily reflect fewer proposals during outages, not better AC feasibility.
+
+\Needspace{13\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/operating/market/market_scopes.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrr@{}}
+
+\caption{Market-layer outcomes with explicit denominators (three-day runs).}\\
+
+\toprule
+Scope & Pairs & Eligible & C9 gap (kWh) & C10 gap (kWh) & C9 proposals & C10 proposals & C9 rejected & C10 rejected & $\Delta$ Jain\\
+\midrule\endfirsthead
+
+\multicolumn{10}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Scope & Pairs & Eligible & C9 gap (kWh) & C10 gap (kWh) & C9 proposals & C10 proposals & C9 rejected & C10 rejected & $\Delta$ Jain\\
+\midrule\endhead
+
+\midrule\multicolumn{10}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+all pairs & 70 & 40 & 42.2420 & 33.6755 & 17,655 & 16,892 & 2,462 & 2,361 & -0.003969\\
+
+both eligible & 40 & 40 & 35.1244 & 25.9816 & 9,832 & 9,451 & 0 & 0 & -0.002698\\
+
+one or both failed & 30 & 0 & 51.7321 & 43.9341 & 7,823 & 7,441 & 2,462 & 2,361 & -0.006512\\
+
+arrival burst & 10 & 10 & 31.0254 & 22.1193 & 2,481 & 2,397 & 0 & 0 & -0.001490\\
+
+ev surge low pv & 10 & 0 & 38.4495 & 27.1989 & 2,784 & 2,644 & 0 & 0 & -0.006844\\
+
+forecast error congestion & 10 & 10 & 40.4717 & 30.7224 & 2,459 & 2,351 & 0 & 0 & -0.004747\\
+
+low pv high ev & 10 & 0 & 42.4366 & 30.2932 & 2,577 & 2,436 & 0 & 0 & -0.006180\\
+
+midday cloud drop & 10 & 10 & 35.7263 & 26.9701 & 2,538 & 2,435 & 0 & 0 & -0.003206\\
+
+normal & 10 & 10 & 33.2743 & 24.1146 & 2,354 & 2,268 & 0 & 0 & -0.001347\\
+
+outage forecast error & 10 & 0 & 74.3102 & 74.3102 & 2,462 & 2,361 & 2,462 & 2,361 & --\\
+
+\end{longtable}\endgroup
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/operating/market/market_ablation_paired.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrr@{}}
+
+\caption{All 70 matched C9--C10 market units.}\\
+
+\toprule
+Condition & Seed & Eligible & C9 gap (kWh) & C10 gap (kWh) & $\Delta$ delivered (kWh) & $\Delta$ Jain & C9 rejects & C10 rejects\\
+\midrule\endfirsthead
+
+\multicolumn{9}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Condition & Seed & Eligible & C9 gap (kWh) & C10 gap (kWh) & $\Delta$ delivered (kWh) & $\Delta$ Jain & C9 rejects & C10 rejects\\
+\midrule\endhead
+
+\midrule\multicolumn{9}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+arrival burst & 20260812 & Yes & 36.6437 & 31.7635 & 0.000000 & -0.000757 & 0 & 0\\
+
+ev surge low pv & 20260812 & No & 43.1046 & 38.7919 & 0.000000 & -0.024524 & 0 & 0\\
+
+forecast error congestion & 20260812 & Yes & 45.0983 & 43.4781 & 0.000000 & 0.000810 & 0 & 0\\
+
+low pv high ev & 20260812 & No & 43.3547 & 39.0501 & 0.000000 & -0.024394 & 0 & 0\\
+
+midday cloud drop & 20260812 & Yes & 39.5391 & 37.8682 & 0.000000 & -0.008162 & 0 & 0\\
+
+normal & 20260812 & Yes & 36.7434 & 31.7851 & 0.000000 & -0.000931 & 0 & 0\\
+
+outage forecast error & 20260812 & No & 82.1164 & 82.1164 & 0.000000 & -- & 301 & 281\\
+
+arrival burst & 20260813 & Yes & 34.2281 & 19.7498 & -0.000149 & -0.007273 & 0 & 0\\
+
+ev surge low pv & 20260813 & No & 38.2322 & 27.7631 & -0.000066 & -0.010659 & 0 & 0\\
+
+forecast error congestion & 20260813 & Yes & 32.8948 & 23.2526 & -0.000102 & -0.016934 & 0 & 0\\
+
+low pv high ev & 20260813 & No & 38.2857 & 27.6707 & -0.000066 & -0.012011 & 0 & 0\\
+
+midday cloud drop & 20260813 & Yes & 34.4594 & 24.1591 & -0.000149 & -0.012698 & 0 & 0\\
+
+normal & 20260813 & Yes & 34.1420 & 19.8776 & -0.000149 & -0.005583 & 0 & 0\\
+
+outage forecast error & 20260813 & No & 93.5831 & 93.5831 & 0.000000 & -- & 299 & 274\\
+
+arrival burst & 20260814 & Yes & 27.1745 & 20.3923 & 0.000000 & -0.002743 & 0 & 0\\
+
+ev surge low pv & 20260814 & No & 36.8155 & 30.6223 & -0.000009 & -0.013700 & 0 & 0\\
+
+forecast error congestion & 20260814 & Yes & 44.3751 & 39.5685 & -0.000003 & -0.016494 & 0 & 0\\
+
+low pv high ev & 20260814 & No & 50.2765 & 44.6417 & -0.000009 & -0.005120 & 0 & 0\\
+
+midday cloud drop & 20260814 & Yes & 42.2670 & 37.4508 & 0.000000 & -0.003089 & 0 & 0\\
+
+normal & 20260814 & Yes & 37.5984 & 30.7131 & 0.000000 & -0.001443 & 0 & 0\\
+
+outage forecast error & 20260814 & No & 100.0945 & 100.0945 & 0.000000 & -- & 285 & 276\\
+
+arrival burst & 20260815 & Yes & 24.2110 & 13.5804 & -0.000120 & -0.000001 & 0 & 0\\
+
+ev surge low pv & 20260815 & No & 23.0783 & 14.8005 & -0.000036 & -0.000082 & 0 & 0\\
+
+forecast error congestion & 20260815 & Yes & 23.4245 & 16.7217 & -0.000091 & 0.000000 & 0 & 0\\
+
+low pv high ev & 20260815 & No & 23.0781 & 14.8005 & -0.000036 & -0.000056 & 0 & 0\\
+
+midday cloud drop & 20260815 & Yes & 27.0166 & 13.6976 & -0.000120 & -0.000001 & 0 & 0\\
+
+normal & 20260815 & Yes & 24.2710 & 13.6404 & -0.000120 & -0.000001 & 0 & 0\\
+
+outage forecast error & 20260815 & No & 43.7028 & 43.7028 & 0.000000 & -- & 174 & 173\\
+
+arrival burst & 20260816 & Yes & 36.6384 & 23.7501 & 0.000000 & -0.002750 & 0 & 0\\
+
+ev surge low pv & 20260816 & No & 49.0821 & 28.9842 & 0.000000 & -0.001611 & 0 & 0\\
+
+forecast error congestion & 20260816 & Yes & 46.6503 & 28.4198 & 0.000000 & -0.001343 & 0 & 0\\
+
+low pv high ev & 20260816 & No & 49.2501 & 29.0419 & 0.000000 & -0.001575 & 0 & 0\\
+
+midday cloud drop & 20260816 & Yes & 38.3330 & 24.2015 & 0.000000 & -0.000375 & 0 & 0\\
+
+normal & 20260816 & Yes & 36.6168 & 23.5934 & 0.000000 & -0.002085 & 0 & 0\\
+
+outage forecast error & 20260816 & No & 83.1526 & 83.1526 & 0.000000 & -- & 273 & 257\\
+
+arrival burst & 20260817 & Yes & 23.7850 & 17.7209 & -0.000011 & 0.000490 & 0 & 0\\
+
+ev surge low pv & 20260817 & No & 31.8074 & 19.9937 & -0.000002 & -0.002262 & 0 & 0\\
+
+forecast error congestion & 20260817 & Yes & 33.7300 & 28.1544 & 0.000000 & -0.002424 & 0 & 0\\
+
+low pv high ev & 20260817 & No & 33.0566 & 20.8171 & 0.000000 & -0.000244 & 0 & 0\\
+
+midday cloud drop & 20260817 & Yes & 29.7271 & 21.6394 & 0.000000 & 0.001153 & 0 & 0\\
+
+normal & 20260817 & Yes & 22.4676 & 18.1168 & 0.000000 & 0.002287 & 0 & 0\\
+
+outage forecast error & 20260817 & No & 62.1373 & 62.1373 & 0.000000 & -- & 215 & 206\\
+
+arrival burst & 20260818 & Yes & 38.0105 & 20.4646 & -0.000110 & -0.000001 & 0 & 0\\
+
+ev surge low pv & 20260818 & No & 47.6655 & 23.6399 & -0.000021 & 0.000000 & 0 & 0\\
+
+forecast error congestion & 20260818 & Yes & 52.0027 & 26.4990 & -0.000121 & -0.000001 & 0 & 0\\
+
+low pv high ev & 20260818 & No & 52.3776 & 24.7233 & -0.000022 & 0.000000 & 0 & 0\\
+
+midday cloud drop & 20260818 & Yes & 41.0221 & 22.1856 & -0.000114 & 0.000651 & 0 & 0\\
+
+normal & 20260818 & Yes & 40.2156 & 20.4646 & -0.000113 & -0.000001 & 0 & 0\\
+
+outage forecast error & 20260818 & No & 76.2412 & 76.2412 & 0.000000 & -- & 158 & 158\\
+
+arrival burst & 20260819 & Yes & 32.7677 & 32.5471 & 0.000000 & 0.001826 & 0 & 0\\
+
+ev surge low pv & 20260819 & No & 43.7265 & 42.1756 & 0.000000 & -0.013785 & 0 & 0\\
+
+forecast error congestion & 20260819 & Yes & 46.3593 & 46.0582 & 0.000000 & -0.006099 & 0 & 0\\
+
+low pv high ev & 20260819 & No & 43.7071 & 42.1756 & 0.000000 & -0.018977 & 0 & 0\\
+
+midday cloud drop & 20260819 & Yes & 36.8517 & 36.4917 & 0.000000 & -0.007040 & 0 & 0\\
+
+normal & 20260819 & Yes & 32.7849 & 32.5463 & 0.000000 & 0.002133 & 0 & 0\\
+
+outage forecast error & 20260819 & No & 77.5339 & 77.5339 & 0.000000 & -- & 297 & 293\\
+
+arrival burst & 20260820 & Yes & 22.2076 & 18.7848 & -0.000007 & -0.000067 & 0 & 0\\
+
+ev surge low pv & 20260820 & No & 25.7705 & 21.3699 & -0.000002 & 0.000789 & 0 & 0\\
+
+forecast error congestion & 20260820 & Yes & 37.3633 & 29.4619 & 0.000000 & -0.000784 & 0 & 0\\
+
+low pv high ev & 20260820 & No & 45.5158 & 36.1843 & -0.000002 & 0.001194 & 0 & 0\\
+
+midday cloud drop & 20260820 & Yes & 36.3068 & 28.1804 & -0.000007 & 0.000834 & 0 & 0\\
+
+normal & 20260820 & Yes & 33.1772 & 28.0816 & -0.000007 & -0.000748 & 0 & 0\\
+
+outage forecast error & 20260820 & No & 60.6500 & 60.6500 & 0.000000 & -- & 224 & 223\\
+
+arrival burst & 20260821 & Yes & 34.5880 & 22.4397 & -0.000025 & -0.003626 & 0 & 0\\
+
+ev surge low pv & 20260821 & No & 45.2122 & 23.8480 & -0.000047 & -0.002607 & 0 & 0\\
+
+forecast error congestion & 20260821 & Yes & 42.8180 & 25.6099 & -0.000039 & -0.004205 & 0 & 0\\
+
+low pv high ev & 20260821 & No & 45.4633 & 23.8268 & -0.000047 & -0.000622 & 0 & 0\\
+
+midday cloud drop & 20260821 & Yes & 31.7407 & 23.8272 & -0.000005 & -0.003330 & 0 & 0\\
+
+normal & 20260821 & Yes & 34.7263 & 22.3271 & -0.000025 & -0.007098 & 0 & 0\\
+
+outage forecast error & 20260821 & No & 63.8906 & 63.8906 & 0.000000 & -- & 236 & 220\\
+
+\end{longtable}\endgroup
+
+The matched market comparator adapts consumption-proportional allocation (Balegamire and Gautier, DOI \href{https://doi.org/10.1016/j.jup.2025.101995}{10.1016/j.jup.2025.101995}). For budget $E_t^{\mathrm{alloc}}=\min(\sum_i O_{i,t},\sum_j B_{j,t})$, buyer $j$ receives an allocation proportional to $B_{j,t}$ when total eligible demand is positive. The four rules share the same schedules and network checks and separately change physical/MPC-capped eligibility, priority/proportional allocation, and price. Jain fairness uses the delivered-to-physical-deficit ratio for each site over the evaluation window, excluding sites without deficit; a zero-delivery index is undefined. The comparison isolates the market allocation rule, not an entire external controller.
+
+\Needspace{12\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/comparator/summary.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrrr@{}}
+
+\caption{Four matched allocation rules under both pricing policies.}\\
+
+\toprule
+Allocation & Pricing & Slots & Feasible & Trades & Delivery (kWh) & Jain & Grid cost (USD) & Payment (USD) & Seller (USD) & Fee (USD)\\
+\midrule\endfirsthead
+
+\multicolumn{11}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Allocation & Pricing & Slots & Feasible & Trades & Delivery (kWh) & Jain & Grid cost (USD) & Payment (USD) & Seller (USD) & Fee (USD)\\
+\midrule\endhead
+
+\midrule\multicolumn{11}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+weighted physical & base & 2,880 & 2,880 & 2,573 & 293.053464 & 0.896228 & 176.763653 & 44.576220 & 41.645550 & 2.930670\\
+
+weighted physical & risk & 2,880 & 2,880 & 2,573 & 293.053464 & 0.896228 & 176.763653 & 45.454566 & 42.523896 & 2.930670\\
+
+pro rata physical & base & 2,880 & 2,880 & 2,573 & 293.053464 & 0.896513 & 176.763653 & 44.576209 & 41.645549 & 2.930660\\
+
+pro rata physical & risk & 2,880 & 2,880 & 2,573 & 293.053464 & 0.896513 & 176.763653 & 45.454827 & 42.524167 & 2.930660\\
+
+weighted capped & base & 2,880 & 2,880 & 2,460 & 293.053195 & 0.897078 & 176.763700 & 44.576183 & 41.645507 & 2.930676\\
+
+weighted capped & risk & 2,880 & 2,880 & 2,460 & 293.053195 & 0.897078 & 176.763700 & 45.453114 & 42.522438 & 2.930676\\
+
+pro rata capped & base & 2,880 & 2,880 & 2,460 & 293.053195 & 0.897065 & 176.763700 & 44.576181 & 41.645507 & 2.930674\\
+
+pro rata capped & risk & 2,880 & 2,880 & 2,460 & 293.053195 & 0.897065 & 176.763700 & 45.453109 & 42.522435 & 2.930674\\
+
+\end{longtable}\endgroup
+
+\noindent{\footnotesize Capped weighted and proportional allocation have equal delivered energy (293.053195 kWh) with Jain indices 0.897078 and 0.897065. Physical eligibility reverses the fairness ordering; risk pricing affects transfers rather than delivery.\par}
+
+\Needspace{6\baselineskip}\section{AC screening, binding congestion and chronological service}
+
+The balanced synthetic feeder comprises a slack and five microgrid buses in series. Base voltage is 11 kV line-to-line, base power 1000 kVA at 50 Hz. Each of the five line sections is 2 km, with $R=0.30~\Omega$/km and $X=0.40~\Omega$/km. Nominal limits are 300 A and 0.95--1.05 pu, with PV unity power factor and EV 0.95 lagging. Nominal Gauss--Seidel acceleration is 1.1, tolerance $10^{-12}$ and maximum 500 iterations. The feeder is synthetic, not a model of a deployed installation.
+
+\Needspace{9\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{configs/network.yaml}; \path{configs/reviewer_revision_network.yaml}; \path{configs/targeted_network_service.yaml}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}L{4.0cm}L{9.7cm}L{10.5cm}@{}}
+
+\caption{Branch ratings and solver settings by experiment.}\\
+
+\toprule
+Study & Thermal ratings (A) & Gauss--Seidel and other settings\\
+\midrule\endfirsthead
+
+\multicolumn{3}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Study & Thermal ratings (A) & Gauss--Seidel and other settings\\
+\midrule\endhead
+
+\midrule\multicolumn{3}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+Nominal synthetic & L01, L12, L23, L34, L45: 300 each & Acceleration 1.1; tolerance $10^{-12}$; 500 iterations.\\
+
+Scaled binding synthetic & L01 300; L12 20; L23 12; L34 8; L45 5 & Acceleration 1.1; tolerance $10^{-12}$; 800 iterations.\\
+
+Scaled IEEE 33-bus & Default 1000; L13\_14 6; L17\_18 1.5; L24\_25 6 & Acceleration 1.6; tolerance $10^{-12}$; 5000 iterations; base load scale 0.25; MG buses 6, 14, 18, 25, 30.\\
+
+Chronological derating & L01 300; L12 16; L23 14; L34 12; L45 11 & Six event slots; search thermal reserve 0.05 A; 30 closure steps; closure tolerance $10^{-9}$ kWh.\\
+
+\end{longtable}\endgroup
+
+In the binding tests, the C10 interval of 26 January 2019, 11:15 Pacific time, is scaled by 100. The zero-trade base is checked before the full proposal. The scaled grid limit is 3000 kW/site; tariff 0.18 USD/kWh and fee 0.01 USD per delivered kWh. The common back-off factor is searched using tolerance $10^{-5}$ and up to 60 iterations. The corrective search tests deterministic priority orders (price then ID, near/far from slack, largest proposal) with 0.001 kWh quantity tolerance. Thermal and voltage reserves are 0.001 A and $10^{-6}$ pu; numerical balance tolerance is $10^{-5}$ kWh. The corrective comparator is not global nonlinear AC-OPF.
+
+\Needspace{10\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_reviewer_revision/network/network_optimality_summary.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrr@{}}
+
+\caption{All six initially feasible binding cases. Proposed and approved energies are kWh.}\\
+
+\toprule
+Case & Fraction & Full viol. & $\beta$ & Proposed & Common & Corrective & Added & Common feasible & Corrective feasible\\
+\midrule\endfirsthead
+
+\multicolumn{10}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Case & Fraction & Full viol. & $\beta$ & Proposed & Common & Corrective & Added & Common feasible & Corrective feasible\\
+\midrule\endhead
+
+\midrule\multicolumn{10}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+FIVE BUS P2P 040 & 0.40 & 1 & 0.9283 & 74.9422 & 69.5665 & 71.9771 & 2.4106 & Yes & Yes\\
+
+FIVE BUS P2P 070 & 0.70 & 4 & 0.5304 & 131.1489 & 69.5668 & 90.1504 & 20.5836 & Yes & Yes\\
+
+FIVE BUS P2P 100 & 1.00 & 4 & 0.3713 & 187.3556 & 69.5665 & 95.1070 & 25.5405 & Yes & Yes\\
+
+IEEE33 P2P 040 & 0.40 & 1 & 0.8750 & 74.9422 & 65.5745 & 73.0569 & 7.4824 & Yes & Yes\\
+
+IEEE33 P2P 070 & 0.70 & 2 & 0.5000 & 131.1489 & 65.5745 & 117.9561 & 52.3816 & Yes & Yes\\
+
+IEEE33 P2P 100 & 1.00 & 3 & 0.3500 & 187.3556 & 65.5742 & 147.4674 & 81.8933 & Yes & Yes\\
+
+\end{longtable}\endgroup
+
+\Needspace{10\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_reviewer_revision/network/network_optimality_summary.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrr@{}}
+
+\caption{Cost and numerical closure on the same selected dispatches.}\\
+
+\toprule
+Case & Common (USD) & Corrective (USD) & Fee-inclusive penalty (\%) & Energy-only penalty (\%) & Max residual (kWh) & Common service & Corrective service\\
+\midrule\endfirsthead
+
+\multicolumn{8}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Case & Common (USD) & Corrective (USD) & Fee-inclusive penalty (\%) & Energy-only penalty (\%) & Max residual (kWh) & Common service & Corrective service\\
+\midrule\endhead
+
+\midrule\multicolumn{8}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+FIVE BUS P2P 040 & 32.185384 & 32.131561 & 0.167508 & 0.248088 & $3.265\times10^{-8}$ & Yes & Yes\\
+
+FIVE BUS P2P 070 & 32.185378 & 31.721981 & 1.460807 & 2.171392 & $5.585\times10^{-8}$ & Yes & Yes\\
+
+FIVE BUS P2P 100 & 32.185384 & 31.604041 & 1.839458 & 2.729745 & $5.662\times10^{-8}$ & Yes & Yes\\
+
+IEEE33 P2P 040 & 32.273678 & 32.107322 & 0.518123 & 0.768656 & $2.532\times10^{-7}$ & Yes & Yes\\
+
+IEEE33 P2P 070 & 32.273678 & 31.109085 & 3.743578 & 5.641283 & $2.525\times10^{-7}$ & Yes & Yes\\
+
+IEEE33 P2P 100 & 32.273684 & 30.446913 & 5.999858 & 9.131860 & $2.524\times10^{-7}$ & Yes & Yes\\
+
+\end{longtable}\endgroup
+
+\noindent{\footnotesize Fee-inclusive penalty is $100(C_{\rm common}-C_{\rm corr})/C_{\rm corr}$. The fee is excluded from both costs for the energy-only sensitivity, without changing dispatches. The observed fee-inclusive range is 0.168--6.000\%; the maximum AC residual is $2.532262\times10^{-7}$ kWh. All 12 final states are feasible.\par}
+
+\Needspace{15\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/network/verification/binding_check.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}llrrrrrr@{}}
+
+\caption{Independent radial sweep verification for all 12 binding endpoints.}\\
+
+\toprule
+Case & Method & Base margin (A) & Pre margin (A) & Final margin (A) & Current error (A) & Voltage error (pu) & Loss error (kWh)\\
+\midrule\endfirsthead
+
+\multicolumn{8}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Case & Method & Base margin (A) & Pre margin (A) & Final margin (A) & Current error (A) & Voltage error (pu) & Loss error (kWh)\\
+\midrule\endhead
+
+\midrule\multicolumn{8}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+FIVE BUS P2P 040 & ac corrective redispatch & 4.557755 & -0.612180 & 0.008332 & $3.479\times10^{-9}$ & $1.309\times10^{-12}$ & $2.264\times10^{-10}$\\
+
+FIVE BUS P2P 040 & sequential common backoff & 4.557755 & -0.612180 & 0.001059 & $4.535\times10^{-9}$ & $1.564\times10^{-12}$ & $2.524\times10^{-10}$\\
+
+FIVE BUS P2P 070 & ac corrective redispatch & 4.557755 & -8.549770 & 0.001152 & $5.115\times10^{-10}$ & $7.295\times10^{-13}$ & $2.659\times10^{-10}$\\
+
+FIVE BUS P2P 070 & sequential common backoff & 4.557755 & -8.549770 & 0.001027 & $4.536\times10^{-9}$ & $1.564\times10^{-12}$ & $2.524\times10^{-10}$\\
+
+FIVE BUS P2P 100 & ac corrective redispatch & 4.557755 & -19.156929 & 0.001057 & $8.357\times10^{-10}$ & $7.074\times10^{-13}$ & $2.743\times10^{-10}$\\
+
+FIVE BUS P2P 100 & sequential common backoff & 4.557755 & -19.156929 & 0.001059 & $4.535\times10^{-9}$ & $1.564\times10^{-12}$ & $2.524\times10^{-10}$\\
+
+IEEE33 P2P 040 & ac corrective redispatch & 0.337604 & -0.336330 & 0.001147 & $4.991\times10^{-8}$ & $1.846\times10^{-11}$ & $9.837\times10^{-9}$\\
+
+IEEE33 P2P 040 & sequential common backoff & 0.337604 & -0.336330 & 0.001009 & $4.964\times10^{-8}$ & $1.833\times10^{-11}$ & $9.948\times10^{-9}$\\
+
+IEEE33 P2P 070 & ac corrective redispatch & 0.337604 & -2.397082 & 0.001089 & $5.017\times10^{-8}$ & $1.871\times10^{-11}$ & $8.925\times10^{-9}$\\
+
+IEEE33 P2P 070 & sequential common backoff & 0.337604 & -2.397082 & 0.001009 & $4.964\times10^{-8}$ & $1.833\times10^{-11}$ & $9.948\times10^{-9}$\\
+
+IEEE33 P2P 100 & ac corrective redispatch & 0.337604 & -5.373639 & 0.001079 & $5.010\times10^{-8}$ & $1.872\times10^{-11}$ & $8.274\times10^{-9}$\\
+
+IEEE33 P2P 100 & sequential common backoff & 0.337604 & -5.373639 & 0.001019 & $4.960\times10^{-8}$ & $1.833\times10^{-11}$ & $9.947\times10^{-9}$\\
+
+\end{longtable}\endgroup
+
+\subsection{Chronological replay and service closure}
+
+The replay uses 84 intervals from 25 January 2019 22:15 to 26 January 19:15 Pacific time (exclusive), including six event intervals from 11:15 to 12:45. Seven cohorts are reconstructed from archived aggregate charging in earliest-departure order, with 100 copies per source session. Fixed C10 trade proposals are screened without MPC reoptimisation. The receiving MG1 import cap is varied across 3000, 420, 330 and 260 kW. Deferred EV energy is carried forward only within the departure limit; unrecoverable energy is recorded as unmet demand. The electrical base is checked before sales without applying the contractual utility cap to the power-flow equations.
+
+\Needspace{15\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/network/summary.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrrrr@{}}
+
+\caption{All 12 chronological service runs; each has 84 final states.}\\
+
+\toprule
+Feeder & Policy & Cap (kW) & Pre viol. & Back-off slots & Final feasible & Grid-bound slots & Served (kWh) & Unmet (kWh) & Missed cohorts & Delivered (kWh) & Max residual (kWh)\\
+\midrule\endfirsthead
+
+\multicolumn{12}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Feeder & Policy & Cap (kW) & Pre viol. & Back-off slots & Final feasible & Grid-bound slots & Served (kWh) & Unmet (kWh) & Missed cohorts & Delivered (kWh) & Max residual (kWh)\\
+\midrule\endhead
+
+\midrule\multicolumn{12}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+standard & common & 3,000 & 0 & 0 & 84 & 0 & 6715.525 & 0.000 & 0 & 1626.477 & $8.638\times10^{-8}$\\
+
+standard & common & 420 & 0 & 0 & 84 & 0 & 6715.525 & 0.000 & 0 & 1626.477 & $8.638\times10^{-8}$\\
+
+standard & common & 330 & 0 & 0 & 84 & 2 & 6715.525 & 0.000 & 0 & 1626.502 & $8.638\times10^{-8}$\\
+
+standard & common & 260 & 0 & 0 & 84 & 2 & 6704.007 & 11.518 & 1 & 1626.505 & $8.638\times10^{-8}$\\
+
+derated & common & 3,000 & 4 & 4 & 84 & 0 & 6715.525 & 0.000 & 0 & 1358.236 & $8.638\times10^{-8}$\\
+
+derated & common & 420 & 4 & 4 & 84 & 1 & 6715.525 & 0.000 & 0 & 1358.220 & $8.638\times10^{-8}$\\
+
+derated & common & 330 & 4 & 4 & 84 & 3 & 6709.966 & 5.559 & 1 & 1358.136 & $8.638\times10^{-8}$\\
+
+derated & common & 260 & 4 & 4 & 84 & 4 & 6649.977 & 65.548 & 1 & 1358.136 & $8.638\times10^{-8}$\\
+
+derated & corrective & 3,000 & 4 & 4 & 84 & 0 & 6715.525 & 0.000 & 0 & 1374.706 & $8.638\times10^{-8}$\\
+
+derated & corrective & 420 & 4 & 4 & 84 & 1 & 6715.525 & 0.000 & 0 & 1374.691 & $8.638\times10^{-8}$\\
+
+derated & corrective & 330 & 4 & 4 & 84 & 3 & 6709.943 & 5.581 & 1 & 1374.624 & $8.638\times10^{-8}$\\
+
+derated & corrective & 260 & 4 & 4 & 84 & 4 & 6645.459 & 70.066 & 1 & 1374.624 & $8.638\times10^{-8}$\\
+
+\end{longtable}\endgroup
+
+\Needspace{15\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/network/verification/chronology_check.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrr@{}}
+
+\caption{Independent sweep margins and maximum absolute errors for the 1008 chronological states.}\\
+
+\toprule
+Case & States & Min headroom (A) & Current error (A) & Voltage error (pu) & Loss error (kWh) & Slack error (kWh)\\
+\midrule\endfirsthead
+
+\multicolumn{7}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Case & States & Min headroom (A) & Current error (A) & Voltage error (pu) & Loss error (kWh) & Slack error (kWh)\\
+\midrule\endhead
+
+\midrule\multicolumn{7}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+derated common cap260 & 84 & 0.050125 & $1.850\times10^{-8}$ & $7.441\times10^{-12}$ & $2.631\times10^{-9}$ & $8.630\times10^{-8}$\\
+
+derated common cap3000 & 84 & 0.050039 & $1.850\times10^{-8}$ & $7.441\times10^{-12}$ & $2.631\times10^{-9}$ & $8.630\times10^{-8}$\\
+
+derated common cap330 & 84 & 0.050071 & $1.850\times10^{-8}$ & $7.441\times10^{-12}$ & $2.631\times10^{-9}$ & $8.630\times10^{-8}$\\
+
+derated common cap420 & 84 & 0.050039 & $1.850\times10^{-8}$ & $7.441\times10^{-12}$ & $2.631\times10^{-9}$ & $8.630\times10^{-8}$\\
+
+derated corrective cap260 & 84 & 0.050001 & $1.850\times10^{-8}$ & $7.441\times10^{-12}$ & $2.631\times10^{-9}$ & $8.630\times10^{-8}$\\
+
+derated corrective cap3000 & 84 & 0.050063 & $1.850\times10^{-8}$ & $7.441\times10^{-12}$ & $2.631\times10^{-9}$ & $8.630\times10^{-8}$\\
+
+derated corrective cap330 & 84 & 0.050001 & $1.850\times10^{-8}$ & $7.441\times10^{-12}$ & $2.631\times10^{-9}$ & $8.630\times10^{-8}$\\
+
+derated corrective cap420 & 84 & 0.050093 & $1.850\times10^{-8}$ & $7.441\times10^{-12}$ & $2.631\times10^{-9}$ & $8.630\times10^{-8}$\\
+
+standard common cap260 & 84 & 237.104294 & $1.850\times10^{-8}$ & $7.441\times10^{-12}$ & $2.631\times10^{-9}$ & $8.630\times10^{-8}$\\
+
+standard common cap3000 & 84 & 237.104294 & $1.850\times10^{-8}$ & $7.441\times10^{-12}$ & $2.631\times10^{-9}$ & $8.630\times10^{-8}$\\
+
+standard common cap330 & 84 & 237.104294 & $1.850\times10^{-8}$ & $7.441\times10^{-12}$ & $2.631\times10^{-9}$ & $8.630\times10^{-8}$\\
+
+standard common cap420 & 84 & 237.104294 & $1.850\times10^{-8}$ & $7.441\times10^{-12}$ & $2.631\times10^{-9}$ & $8.630\times10^{-8}$\\
+
+\end{longtable}\endgroup
+
+All final states pass AC limits, but service may fail when import replacement is restricted. These results establish conditional electrical feasibility, not a universal guarantee of EV deadlines.
+
+\subsection{Nominal network and IEEE 33-bus loading sweep}
+
+\Needspace{9\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/operating/nominal/ac_and_settlement.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrr@{}}
+
+\caption{Nominal full-state and trade loss accounting.}\\
+
+\toprule
+Case & Intervals & Min post $V$ (pu) & Max post $I$ (A) & Base loss (kWh) & Post loss (kWh) & Trade loss (kWh) & Post failed & Max residual (kWh)\\
+\midrule\endfirsthead
+
+\multicolumn{9}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Case & Intervals & Min post $V$ (pu) & Max post $I$ (A) & Base loss (kWh) & Post loss (kWh) & Trade loss (kWh) & Post failed & Max residual (kWh)\\
+\midrule\endhead
+
+\midrule\multicolumn{9}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+C10 & 2,880 & 0.9996184 & 0.990416 & 0.091271 & 0.082486 & 0.00074795 & 0 & $7.677\times10^{-16}$\\
+
+C11 & 2,880 & 0.9996184 & 0.990416 & 0.080612 & 0.070926 & 0.00056970 & 0 & $7.899\times10^{-16}$\\
+
+C12 & 2,880 & 0.9996184 & 0.990416 & 0.091271 & 0.082486 & 0.00074795 & 0 & $7.677\times10^{-16}$\\
+
+C8 & 2,880 & 0.9996184 & 1.167067 & 0.093215 & 0.083507 & 0.00048774 & 0 & $7.748\times10^{-16}$\\
+
+C9 & 2,880 & 0.9996184 & 0.990416 & 0.091271 & 0.082573 & 0.00047952 & 0 & $7.677\times10^{-16}$\\
+
+\end{longtable}\endgroup
+
+The independent nominal radial sweep checks 28,800 pre/post states. Its maximum voltage and current discrepancies are $7.4875\times10^{-12}$ pu and $1.8778\times10^{-8}$ A. Continuous incremental trade loss and total feeder $I^2R$ loss are different quantities: the former is allocated to individual trades only for positive increments.
+
+\Needspace{10\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/operating/ieee33/status_counts.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrr@{}}
+
+\caption{72-hour IEEE 33-bus base-state classification (5184 states).}\\
+
+\toprule
+Loading scale & Feasible & Undervoltage & Non-convergent\\
+\midrule\endfirsthead
+
+\multicolumn{4}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Loading scale & Feasible & Undervoltage & Non-convergent\\
+\midrule\endhead
+
+\midrule\multicolumn{4}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+0.25 & 864 & 0 & 0\\
+
+0.40 & 864 & 0 & 0\\
+
+0.60 & 0 & 864 & 0\\
+
+0.80 & 0 & 0 & 864\\
+
+1.00 & 0 & 0 & 864\\
+
+1.20 & 0 & 0 & 864\\
+
+\end{longtable}\endgroup
+
+\noindent{\footnotesize The 64-hour archive is extended by 8 hours. A non-convergent solution is unresolved, not a certificate of physical infeasibility. For initially infeasible or unresolved bases, P2P approval is withheld; diagnostic offline continuation is not an AC-feasible dispatch.\par}
+
+\Needspace{6\baselineskip}\section{Native-time public-data replay}
+
+Two independently sourced public-data replay windows preserve the original EV timestamps before inward grid alignment. They are not simultaneous metered EV and PV measurements. The January 2019 pairing uses an assumed fixed UTC-08:00 solar clock and unverified solar location; it is exploratory. October 2020 uses intact geotagged NSRDB location and a documented fixed-offset irradiance series without interpolation, at its native 30-min resolution. Both convert irradiance to a capacity-scaled PV proxy, assign sessions to five logical zones without using energy features, and treat recorded delivery as retrospective requirement. Forecast history is disjoint from scored sessions; unrecorded sessions contribute zero to trace-defined load. These small samples do not establish general field reliability. The publication-readable October figure is supplied in \path{supplement/figures/Figure_R06_October2020_Publication.pdf} (also PNG); its plotting script uses all 62 archived daily rows in \path{results_targeted/native_2020/daily_local.csv} and changes only presentation. The original evidence figure is retained.
+
+\Needspace{12\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_reviewer_revision/synchronized_replay/metadata.json}; \path{results_targeted/native_2020/metadata.json}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}L{7cm}L{8.2cm}L{8.2cm}@{}}
+
+\caption{Native-time replay cohort and provenance audit.}\\
+
+\toprule
+Attribute & January 2019 & October 2020\\
+\midrule\endfirsthead
+
+\multicolumn{3}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Attribute & January 2019 & October 2020\\
+\midrule\endhead
+
+\midrule\multicolumn{3}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+Scored window & 1--30 January, 2880 quarter-hours & 1--31 October, 1488 half-hours\\
+
+Horizon & 8 steps (2 h) & 4 steps (2 h)\\
+
+Scored candidates / included / excluded & 30 / 19 / 11 & 20 / 14 / 6\\
+
+Historical candidates / included & 82 / 68 & 91 / 69\\
+
+Historical--scored ID overlap & 0 & 0\\
+
+Most recent historical raw departure & 21 Dec 2018, 14:50:15 Pacific & 30 Sep 2020, 22:16:59 Pacific\\
+
+Solar provenance & Unverified site and clock; assumed UTC-08:00 & NSRDB embedded site 34.13 N, 118.14 W; 242 m; source UTC-08:00\\
+
+Physical co-metering or HIL & No & No\\
+
+\end{longtable}\endgroup
+
+\Needspace{9\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_reviewer_revision/synchronized_replay/case_metrics.csv}; \path{results_targeted/native_2020/case_metrics.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}llrrrrrrrr@{}}
+
+\caption{Complete replay outcomes by controller and native window.}\\
+
+\toprule
+Window & Case & Served (kWh) & Unmet (kWh) & Grid (kWh) & Cost (USD) & Peak (kW) & P2P delivered (kWh) & Post viol. & Deadline rate\\
+\midrule\endfirsthead
+
+\multicolumn{10}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Window & Case & Served (kWh) & Unmet (kWh) & Grid (kWh) & Cost (USD) & Peak (kW) & P2P delivered (kWh) & Post viol. & Deadline rate\\
+\midrule\endhead
+
+\midrule\multicolumn{10}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+Jan 2019 & C4 & 123.562824 & 0.000000 & 45.341030 & 10.390328 & 6.441136 & 41.888844 & 0 & 1.0000\\
+
+Jan 2019 & C10 & 123.562824 & 0.000000 & 50.128482 & 11.500493 & 6.441136 & 35.427040 & 0 & 1.0000\\
+
+Oct 2020 & C4 & 124.204674 & 0.000000 & 12.893022 & 2.021726 & 6.618000 & 3.569800 & 0 & 1.0000\\
+
+Oct 2020 & C10 & 124.204674 & 0.000000 & 12.893052 & 2.021732 & 6.618000 & 6.479434 & 0 & 1.0000\\
+
+\end{longtable}\endgroup
+
+\subsection{Eligible replay sessions and service outcomes}
+
+Each row below uses a local ordinal in place of a raw session identifier. The source arrival and departure are rounded inward to complete control slots. To avoid unnecessary disclosure of source identifiers, the table reports the assigned logical microgrid, aligned duration, energy and case-specific service outcomes. All 19 January and 14 October sessions complete under C4 and C10.
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_reviewer_revision/synchronized_replay/native_sessions.csv}; \path{results_reviewer_revision/synchronized_replay/case_session_results.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrr@{}}
+
+\caption{January 2019 session-level replay evidence.}\\
+
+\toprule
+Session & Site & Aligned dwell (h) & Required (kWh) & Max charge (kW) & C4 served (kWh) & C10 served (kWh) & C4 deadline & C10 deadline\\
+\midrule\endfirsthead
+
+\multicolumn{9}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Session & Site & Aligned dwell (h) & Required (kWh) & Max charge (kW) & C4 served (kWh) & C10 served (kWh) & C4 deadline & C10 deadline\\
+\midrule\endhead
+
+\midrule\multicolumn{9}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+1 & MG2 & 10.75 & 8.541379 & 6.7664 & 8.541379 & 8.541379 & Yes & Yes\\
+
+2 & MG3 & 4.00 & 12.155738 & 5.9467 & 12.155738 & 12.155738 & Yes & Yes\\
+
+3 & MG4 & 2.50 & 0.524915 & 3.3051 & 0.524915 & 0.524915 & Yes & Yes\\
+
+4 & MG5 & 8.00 & 5.129584 & 3.3051 & 5.129584 & 5.129584 & Yes & Yes\\
+
+5 & MG3 & 8.00 & 5.371038 & 3.3051 & 5.371038 & 5.371038 & Yes & Yes\\
+
+6 & MG4 & 1.75 & 0.500237 & 3.3051 & 0.500237 & 0.500237 & Yes & Yes\\
+
+7 & MG5 & 8.00 & 2.314874 & 3.3182 & 2.314874 & 2.314874 & Yes & Yes\\
+
+8 & MG1 & 4.00 & 9.762990 & 10.2540 & 9.762990 & 9.762990 & Yes & Yes\\
+
+9 & MG2 & 11.00 & 1.912550 & 2.1341 & 1.912550 & 1.912550 & Yes & Yes\\
+
+10 & MG2 & 1.25 & 1.825856 & 3.3051 & 1.825856 & 1.825856 & Yes & Yes\\
+
+11 & MG3 & 3.00 & 16.229623 & 6.4411 & 16.229623 & 16.229623 & Yes & Yes\\
+
+12 & MG4 & 6.00 & 4.039159 & 3.3142 & 4.039159 & 4.039159 & Yes & Yes\\
+
+13 & MG1 & 3.50 & 12.331539 & 6.4411 & 12.331539 & 12.331539 & Yes & Yes\\
+
+14 & MG2 & 8.75 & 26.372446 & 10.2669 & 26.372446 & 26.372446 & Yes & Yes\\
+
+15 & MG4 & 2.00 & 6.485797 & 3.3571 & 6.485797 & 6.485797 & Yes & Yes\\
+
+16 & MG5 & 12.50 & 1.666378 & 2.1341 & 1.666378 & 1.666378 & Yes & Yes\\
+
+17 & MG1 & 8.25 & 3.123357 & 3.2660 & 3.123357 & 3.123357 & Yes & Yes\\
+
+18 & MG4 & 10.75 & 3.904282 & 3.3311 & 3.904282 & 3.904282 & Yes & Yes\\
+
+19 & MG5 & 9.75 & 1.371080 & 2.1601 & 1.371080 & 1.371080 & Yes & Yes\\
+
+\end{longtable}\endgroup
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/native_2020/native_sessions.csv}; \path{results_targeted/native_2020/case_session_results.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrr@{}}
+
+\caption{October 2020 session-level replay evidence.}\\
+
+\toprule
+Session & Site & Aligned dwell (h) & Required (kWh) & Max charge (kW) & C4 served (kWh) & C10 served (kWh) & C4 deadline & C10 deadline\\
+\midrule\endfirsthead
+
+\multicolumn{9}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Session & Site & Aligned dwell (h) & Required (kWh) & Max charge (kW) & C4 served (kWh) & C10 served (kWh) & C4 deadline & C10 deadline\\
+\midrule\endhead
+
+\midrule\multicolumn{9}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+1 & MG1 & 2.00 & 12.893022 & 6.6180 & 12.893022 & 12.893022 & Yes & Yes\\
+
+2 & MG2 & 5.00 & 14.871957 & 6.2140 & 14.871957 & 14.871957 & Yes & Yes\\
+
+3 & MG4 & 2.00 & 3.262708 & 3.3050 & 3.262708 & 3.262708 & Yes & Yes\\
+
+4 & MG3 & 4.50 & 9.679483 & 3.3020 & 9.679483 & 9.679483 & Yes & Yes\\
+
+5 & MG4 & 26.00 & 2.844790 & 2.3460 & 2.844790 & 2.844790 & Yes & Yes\\
+
+6 & MG1 & 3.50 & 9.741347 & 3.2810 & 9.741347 & 9.741347 & Yes & Yes\\
+
+7 & MG2 & 3.50 & 7.594306 & 3.4340 & 7.594306 & 7.594306 & Yes & Yes\\
+
+8 & MG3 & 4.00 & 9.354016 & 3.2828 & 9.354016 & 9.354016 & Yes & Yes\\
+
+9 & MG4 & 5.00 & 9.481515 & 3.2900 & 9.481515 & 9.481515 & Yes & Yes\\
+
+10 & MG5 & 4.50 & 9.511152 & 3.2990 & 9.511152 & 9.511152 & Yes & Yes\\
+
+11 & MG1 & 4.50 & 9.220260 & 3.3050 & 9.220260 & 9.220260 & Yes & Yes\\
+
+12 & MG2 & 4.00 & 8.483801 & 3.2784 & 8.483801 & 8.483801 & Yes & Yes\\
+
+13 & MG3 & 4.00 & 8.937383 & 3.3060 & 8.937383 & 8.937383 & Yes & Yes\\
+
+14 & MG4 & 5.50 & 8.328934 & 3.3352 & 8.328934 & 8.328934 & Yes & Yes\\
+
+\end{longtable}\endgroup
+
+\subsection{Complete replay forecast coverage}
+
+Point-forecast interval coverage and probabilistic calibrated coverage are reported as stored in the separate replay studies. The latter also reports calibrated width and coverage error relative to 0.90. January has 80 target--site--horizon rows; October has 40. These are descriptive calibration outcomes for the sparse replay samples, not independent field replications.
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_reviewer_revision/synchronized_replay/point_forecast_coverage.csv}; \path{results_reviewer_revision/synchronized_replay/probabilistic_coverage.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}llrrrrrrr@{}}
+
+\caption{January 2019 complete point and probabilistic forecast coverage.}\\
+
+\toprule
+Target & Site & $h$ & Point rows & Point coverage & Prob. rows & Prob. coverage & Coverage error & Width (kW)\\
+\midrule\endfirsthead
+
+\multicolumn{9}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Target & Site & $h$ & Point rows & Point coverage & Prob. rows & Prob. coverage & Coverage error & Width (kW)\\
+\midrule\endhead
+
+\midrule\multicolumn{9}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+ev kw & MG1 & 1 & 2,879 & 0.9969 & 2,879 & 0.9969 & 0.0969 & 0.0000\\
+
+ev kw & MG1 & 2 & 2,878 & 0.9948 & 2,878 & 0.9948 & 0.0948 & 0.0000\\
+
+ev kw & MG1 & 3 & 2,877 & 0.9871 & 2,877 & 0.9927 & 0.0927 & 0.0000\\
+
+ev kw & MG1 & 4 & 2,876 & 0.9861 & 2,876 & 0.9913 & 0.0913 & 0.0000\\
+
+ev kw & MG1 & 5 & 2,875 & 0.9718 & 2,875 & 0.9906 & 0.0906 & 0.0000\\
+
+ev kw & MG1 & 6 & 2,874 & 0.9600 & 2,874 & 0.9899 & 0.0899 & 0.0000\\
+
+ev kw & MG1 & 7 & 2,873 & 0.9481 & 2,873 & 0.9892 & 0.0892 & 0.0000\\
+
+ev kw & MG1 & 8 & 2,872 & 0.9328 & 2,872 & 0.9889 & 0.0889 & 0.0000\\
+
+ev kw & MG2 & 1 & 2,879 & 0.9218 & 2,879 & 0.9958 & 0.0958 & 0.0000\\
+
+ev kw & MG2 & 2 & 2,878 & 0.9493 & 2,878 & 0.9931 & 0.0931 & 0.0000\\
+
+ev kw & MG2 & 3 & 2,877 & 0.9816 & 2,877 & 0.9906 & 0.0906 & 0.0000\\
+
+ev kw & MG2 & 4 & 2,876 & 0.9840 & 2,876 & 0.9889 & 0.0889 & 0.0000\\
+
+ev kw & MG2 & 5 & 2,875 & 0.9861 & 2,875 & 0.9875 & 0.0875 & 0.0000\\
+
+ev kw & MG2 & 6 & 2,874 & 0.9850 & 2,874 & 0.9864 & 0.0864 & 0.0000\\
+
+ev kw & MG2 & 7 & 2,873 & 0.9878 & 2,873 & 0.9857 & 0.0857 & 0.0000\\
+
+ev kw & MG2 & 8 & 2,872 & 0.9913 & 2,872 & 0.9850 & 0.0850 & 0.0000\\
+
+ev kw & MG3 & 1 & 2,879 & 0.9969 & 2,879 & 0.9969 & 0.0969 & 0.0000\\
+
+ev kw & MG3 & 2 & 2,878 & 0.9948 & 2,878 & 0.9948 & 0.0948 & 0.0000\\
+
+ev kw & MG3 & 3 & 2,877 & 0.7685 & 2,877 & 0.9927 & 0.0927 & 0.0000\\
+
+ev kw & MG3 & 4 & 2,876 & 0.7524 & 2,876 & 0.9906 & 0.0906 & 0.0000\\
+
+ev kw & MG3 & 5 & 2,875 & 0.7402 & 2,875 & 0.9885 & 0.0885 & 0.0000\\
+
+ev kw & MG3 & 6 & 2,874 & 0.7293 & 2,874 & 0.9864 & 0.0864 & 0.0000\\
+
+ev kw & MG3 & 7 & 2,873 & 0.7268 & 2,873 & 0.9847 & 0.0847 & 0.0000\\
+
+ev kw & MG3 & 8 & 2,872 & 0.7204 & 2,872 & 0.9833 & 0.0833 & 0.0000\\
+
+ev kw & MG4 & 1 & 2,879 & 0.9878 & 2,879 & 0.9955 & 0.0955 & 0.0000\\
+
+ev kw & MG4 & 2 & 2,878 & 0.9858 & 2,878 & 0.9934 & 0.0934 & 0.0000\\
+
+ev kw & MG4 & 3 & 2,877 & 0.9871 & 2,877 & 0.9913 & 0.0913 & 0.0000\\
+
+ev kw & MG4 & 4 & 2,876 & 0.9871 & 2,876 & 0.9892 & 0.0892 & 0.0000\\
+
+ev kw & MG4 & 5 & 2,875 & 0.9843 & 2,875 & 0.9878 & 0.0878 & 0.0000\\
+
+ev kw & MG4 & 6 & 2,874 & 0.9861 & 2,874 & 0.9871 & 0.0871 & 0.0000\\
+
+ev kw & MG4 & 7 & 2,873 & 0.9850 & 2,873 & 0.9864 & 0.0864 & 0.0000\\
+
+ev kw & MG4 & 8 & 2,872 & 0.9861 & 2,872 & 0.9861 & 0.0861 & 0.0000\\
+
+ev kw & MG5 & 1 & 2,879 & 0.9958 & 2,879 & 0.9958 & 0.0958 & 0.0000\\
+
+ev kw & MG5 & 2 & 2,878 & 0.9864 & 2,878 & 0.9931 & 0.0931 & 0.0000\\
+
+ev kw & MG5 & 3 & 2,877 & 0.9847 & 2,877 & 0.9910 & 0.0910 & 0.0000\\
+
+ev kw & MG5 & 4 & 2,876 & 0.9837 & 2,876 & 0.9899 & 0.0899 & 0.0000\\
+
+ev kw & MG5 & 5 & 2,875 & 0.9847 & 2,875 & 0.9892 & 0.0892 & 0.0000\\
+
+ev kw & MG5 & 6 & 2,874 & 0.9840 & 2,874 & 0.9885 & 0.0885 & 0.0000\\
+
+ev kw & MG5 & 7 & 2,873 & 0.9882 & 2,873 & 0.9882 & 0.0882 & 0.0000\\
+
+ev kw & MG5 & 8 & 2,872 & 0.9923 & 2,872 & 0.9882 & 0.0882 & 0.0000\\
+
+pv kw & MG1 & 1 & 2,879 & 0.8802 & 2,879 & 0.8889 & -0.0111 & 0.5748\\
+
+pv kw & MG1 & 2 & 2,878 & 0.8819 & 2,878 & 0.9006 & 0.0006 & 1.0716\\
+
+pv kw & MG1 & 3 & 2,877 & 0.8856 & 2,877 & 0.9107 & 0.0107 & 1.4612\\
+
+pv kw & MG1 & 4 & 2,876 & 0.8943 & 2,876 & 0.9228 & 0.0228 & 1.8854\\
+
+pv kw & MG1 & 5 & 2,875 & 0.8963 & 2,875 & 0.9377 & 0.0377 & 2.2883\\
+
+pv kw & MG1 & 6 & 2,874 & 0.9064 & 2,874 & 0.9520 & 0.0520 & 2.6719\\
+
+pv kw & MG1 & 7 & 2,873 & 0.8918 & 2,873 & 0.9541 & 0.0541 & 3.0390\\
+
+pv kw & MG1 & 8 & 2,872 & 0.9060 & 2,872 & 0.9600 & 0.0600 & 3.3945\\
+
+pv kw & MG2 & 1 & 2,879 & 0.8802 & 2,879 & 0.9114 & 0.0114 & 0.5390\\
+
+pv kw & MG2 & 2 & 2,878 & 0.8874 & 2,878 & 0.9197 & 0.0197 & 1.0081\\
+
+pv kw & MG2 & 3 & 2,877 & 0.8916 & 2,877 & 0.9364 & 0.0364 & 1.4461\\
+
+pv kw & MG2 & 4 & 2,876 & 0.8915 & 2,876 & 0.9520 & 0.0520 & 1.8642\\
+
+pv kw & MG2 & 5 & 2,875 & 0.8974 & 2,875 & 0.9638 & 0.0638 & 2.2607\\
+
+pv kw & MG2 & 6 & 2,874 & 0.9085 & 2,874 & 0.9722 & 0.0722 & 2.6371\\
+
+pv kw & MG2 & 7 & 2,873 & 0.9029 & 2,873 & 0.9742 & 0.0742 & 2.9973\\
+
+pv kw & MG2 & 8 & 2,872 & 0.9133 & 2,872 & 0.9777 & 0.0777 & 3.3467\\
+
+pv kw & MG3 & 1 & 2,879 & 0.8802 & 2,879 & 0.9271 & 0.0271 & 0.5310\\
+
+pv kw & MG3 & 2 & 2,878 & 0.8808 & 2,878 & 0.9468 & 0.0468 & 0.9954\\
+
+pv kw & MG3 & 3 & 2,877 & 0.8836 & 2,877 & 0.9583 & 0.0583 & 1.4266\\
+
+pv kw & MG3 & 4 & 2,876 & 0.8985 & 2,876 & 0.9774 & 0.0774 & 1.8369\\
+
+pv kw & MG3 & 5 & 2,875 & 0.9026 & 2,875 & 0.9843 & 0.0843 & 2.2244\\
+
+pv kw & MG3 & 6 & 2,874 & 0.8998 & 2,874 & 0.9882 & 0.0882 & 2.5921\\
+
+pv kw & MG3 & 7 & 2,873 & 0.8883 & 2,873 & 0.9927 & 0.0927 & 2.9457\\
+
+pv kw & MG3 & 8 & 2,872 & 0.9119 & 2,872 & 0.9944 & 0.0944 & 3.2890\\
+
+pv kw & MG4 & 1 & 2,879 & 0.8823 & 2,879 & 0.8889 & -0.0111 & 0.6708\\
+
+pv kw & MG4 & 2 & 2,878 & 0.8794 & 2,878 & 0.9006 & 0.0006 & 1.2505\\
+
+pv kw & MG4 & 3 & 2,877 & 0.8909 & 2,877 & 0.9062 & 0.0062 & 1.6819\\
+
+pv kw & MG4 & 4 & 2,876 & 0.8905 & 2,876 & 0.9141 & 0.0141 & 2.0460\\
+
+pv kw & MG4 & 5 & 2,875 & 0.8977 & 2,875 & 0.9221 & 0.0221 & 2.3577\\
+
+pv kw & MG4 & 6 & 2,874 & 0.8963 & 2,874 & 0.9315 & 0.0315 & 2.6996\\
+
+pv kw & MG4 & 7 & 2,873 & 0.8935 & 2,873 & 0.9367 & 0.0367 & 3.0722\\
+
+pv kw & MG4 & 8 & 2,872 & 0.9130 & 2,872 & 0.9432 & 0.0432 & 3.4336\\
+
+pv kw & MG5 & 1 & 2,879 & 0.8802 & 2,879 & 0.9212 & 0.0212 & 0.5351\\
+
+pv kw & MG5 & 2 & 2,878 & 0.8912 & 2,878 & 0.9368 & 0.0368 & 1.0020\\
+
+pv kw & MG5 & 3 & 2,877 & 0.8860 & 2,877 & 0.9496 & 0.0496 & 1.4370\\
+
+pv kw & MG5 & 4 & 2,876 & 0.8946 & 2,876 & 0.9684 & 0.0684 & 1.8516\\
+
+pv kw & MG5 & 5 & 2,875 & 0.8998 & 2,875 & 0.9777 & 0.0777 & 2.2440\\
+
+pv kw & MG5 & 6 & 2,874 & 0.9008 & 2,874 & 0.9823 & 0.0823 & 2.6161\\
+
+pv kw & MG5 & 7 & 2,873 & 0.8865 & 2,873 & 0.9871 & 0.0871 & 2.9726\\
+
+pv kw & MG5 & 8 & 2,872 & 0.9175 & 2,872 & 0.9882 & 0.0882 & 3.3196\\
+
+\end{longtable}\endgroup
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/native_2020/point_forecast_coverage.csv}; \path{results_targeted/native_2020/probabilistic_coverage.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}llrrrrrrr@{}}
+
+\caption{October 2020 complete point and probabilistic forecast coverage.}\\
+
+\toprule
+Target & Site & $h$ & Point rows & Point coverage & Prob. rows & Prob. coverage & Coverage error & Width (kW)\\
+\midrule\endfirsthead
+
+\multicolumn{9}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Target & Site & $h$ & Point rows & Point coverage & Prob. rows & Prob. coverage & Coverage error & Width (kW)\\
+\midrule\endhead
+
+\midrule\multicolumn{9}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+ev kw & MG1 & 1 & 1,487 & 0.8480 & 1,487 & 0.9939 & 0.0939 & 0.0000\\
+
+ev kw & MG1 & 2 & 1,486 & 0.8331 & 1,486 & 0.9899 & 0.0899 & 0.0000\\
+
+ev kw & MG1 & 3 & 1,485 & 0.8296 & 1,485 & 0.9859 & 0.0859 & 0.0000\\
+
+ev kw & MG1 & 4 & 1,484 & 0.8208 & 1,484 & 0.9825 & 0.0825 & 0.0000\\
+
+ev kw & MG2 & 1 & 1,487 & 0.9731 & 1,487 & 0.9939 & 0.0939 & 0.0000\\
+
+ev kw & MG2 & 2 & 1,486 & 0.9522 & 1,486 & 0.9899 & 0.0899 & 0.0000\\
+
+ev kw & MG2 & 3 & 1,485 & 0.9125 & 1,485 & 0.9859 & 0.0859 & 0.0000\\
+
+ev kw & MG2 & 4 & 1,484 & 0.9279 & 1,484 & 0.9818 & 0.0818 & 0.0000\\
+
+ev kw & MG3 & 1 & 1,487 & 0.9765 & 1,487 & 0.9939 & 0.0939 & 0.0000\\
+
+ev kw & MG3 & 2 & 1,486 & 0.9825 & 1,486 & 0.9899 & 0.0899 & 0.0000\\
+
+ev kw & MG3 & 3 & 1,485 & 0.9791 & 1,485 & 0.9859 & 0.0859 & 0.0000\\
+
+ev kw & MG3 & 4 & 1,484 & 0.9771 & 1,484 & 0.9818 & 0.0818 & 0.0000\\
+
+ev kw & MG4 & 1 & 1,487 & 0.9442 & 1,487 & 0.9919 & 0.0919 & 0.0000\\
+
+ev kw & MG4 & 2 & 1,486 & 0.9327 & 1,486 & 0.9872 & 0.0872 & 0.0000\\
+
+ev kw & MG4 & 3 & 1,485 & 0.9529 & 1,485 & 0.9838 & 0.0838 & 0.0000\\
+
+ev kw & MG4 & 4 & 1,484 & 0.9616 & 1,484 & 0.9811 & 0.0811 & 0.0000\\
+
+ev kw & MG5 & 1 & 1,487 & 0.9980 & 1,487 & 0.9980 & 0.0980 & 0.0000\\
+
+ev kw & MG5 & 2 & 1,486 & 0.9966 & 1,486 & 0.9966 & 0.0966 & 0.0000\\
+
+ev kw & MG5 & 3 & 1,485 & 0.9212 & 1,485 & 0.9953 & 0.0953 & 0.0000\\
+
+ev kw & MG5 & 4 & 1,484 & 0.8888 & 1,484 & 0.9939 & 0.0939 & 0.0000\\
+
+pv kw & MG1 & 1 & 1,487 & 0.8521 & 1,487 & 0.8534 & -0.0466 & 0.5097\\
+
+pv kw & MG1 & 2 & 1,486 & 0.8499 & 1,486 & 0.8520 & -0.0480 & 1.1027\\
+
+pv kw & MG1 & 3 & 1,485 & 0.8155 & 1,485 & 0.8364 & -0.0636 & 1.5678\\
+
+pv kw & MG1 & 4 & 1,484 & 0.8376 & 1,484 & 0.8585 & -0.0415 & 2.0747\\
+
+pv kw & MG2 & 1 & 1,487 & 0.8521 & 1,487 & 0.8453 & -0.0547 & 0.4265\\
+
+pv kw & MG2 & 2 & 1,486 & 0.8822 & 1,486 & 0.8419 & -0.0581 & 0.9142\\
+
+pv kw & MG2 & 3 & 1,485 & 0.8828 & 1,485 & 0.8323 & -0.0677 & 1.3113\\
+
+pv kw & MG2 & 4 & 1,484 & 0.8369 & 1,484 & 0.8511 & -0.0489 & 1.7518\\
+
+pv kw & MG3 & 1 & 1,487 & 0.8521 & 1,487 & 0.8763 & -0.0237 & 0.3906\\
+
+pv kw & MG3 & 2 & 1,486 & 0.8668 & 1,486 & 0.8647 & -0.0353 & 0.8427\\
+
+pv kw & MG3 & 3 & 1,485 & 0.8586 & 1,485 & 0.8680 & -0.0320 & 1.2601\\
+
+pv kw & MG3 & 4 & 1,484 & 0.8491 & 1,484 & 0.8753 & -0.0247 & 1.6347\\
+
+pv kw & MG4 & 1 & 1,487 & 0.8521 & 1,487 & 0.8695 & -0.0305 & 0.6076\\
+
+pv kw & MG4 & 2 & 1,486 & 0.8499 & 1,486 & 0.8540 & -0.0460 & 1.2827\\
+
+pv kw & MG4 & 3 & 1,485 & 0.8094 & 1,485 & 0.8498 & -0.0502 & 1.8578\\
+
+pv kw & MG4 & 4 & 1,484 & 0.8322 & 1,484 & 0.8592 & -0.0408 & 2.4526\\
+
+pv kw & MG5 & 1 & 1,487 & 0.8521 & 1,487 & 0.8413 & -0.0587 & 0.3937\\
+
+pv kw & MG5 & 2 & 1,486 & 0.8735 & 1,486 & 0.8432 & -0.0568 & 0.8497\\
+
+pv kw & MG5 & 3 & 1,485 & 0.8653 & 1,485 & 0.8458 & -0.0542 & 1.2711\\
+
+pv kw & MG5 & 4 & 1,484 & 0.8619 & 1,484 & 0.8585 & -0.0415 & 1.6496\\
+
+\end{longtable}\endgroup
+
+\Needspace{6\baselineskip}\section{Digital execution and settlement integrity}
+
+The nominal C12 service-backed run uses MQTT, IPFS and a Besu QBFT ledger. It accepts 22,464 MQTT messages and matches 14,400 C10 site--interval decisions with maximum energy difference $4.44\times10^{-16}$ kWh. Canonical integer optimizer inputs match. The archived full-loop p95 time is 1.0752 s. The independent offline audit reconstructs 192 Merkle roots and IPFS content identifiers for 2880 interval records, checks the 2880 pre-delivery commitments, and reconciles 12,413 C8--C12 trades. Reconstructing a hash does not prove that a physical meter was accurate.
+
+\Needspace{11\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/delivery/c12_vs_c10_decisions.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrr@{}}
+
+\caption{C12 versus C10 numerical and canonical site--interval decisions.}\\
+
+\toprule
+Quantity & Paired rows & Max absolute difference (kWh) & Integer mWh discrepancies\\
+\midrule\endfirsthead
+
+\multicolumn{4}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Quantity & Paired rows & Max absolute difference (kWh) & Integer mWh discrepancies\\
+\midrule\endhead
+
+\midrule\multicolumn{4}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+scheduled kwh & 14,400 & 0 & 0\\
+
+planned buy kwh & 14,400 & 0 & 0\\
+
+planned sell kwh & 14,400 & 0 & 0\\
+
+grid import kwh & 14,400 & $4.136\times10^{-25}$ & 0\\
+
+pv used kwh & 14,400 & 0 & 0\\
+
+p2p sent kwh & 14,400 & 0 & 0\\
+
+p2p delivered kwh & 14,400 & $4.441\times10^{-16}$ & 0\\
+
+\end{longtable}\endgroup
+
+\Needspace{9\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/delivery/ledger_by_case.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrr@{}}
+
+\caption{Integer ledger identities by case (1 mWh = $10^{-6}$ kWh; one microcurrency unit = $10^{-6}$ USD).}\\
+
+\toprule
+Case & Trades & Sent (mWh) & Received (mWh) & Loss (mWh) & Seller credit & Network charge & Buyer payment\\
+\midrule\endfirsthead
+
+\multicolumn{8}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Case & Trades & Sent (mWh) & Received (mWh) & Loss (mWh) & Seller credit & Network charge & Buyer payment\\
+\midrule\endhead
+
+\midrule\multicolumn{8}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+C8 & 2,456 & 298,993,008 & 298,992,550 & 458 & 42,280,496 & 2,990,056 & 45,270,552\\
+
+C9 & 2,573 & 293,053,945 & 293,053,501 & 444 & 41,645,550 & 2,930,670 & 44,576,220\\
+
+C10 & 2,460 & 293,053,946 & 293,053,233 & 713 & 42,522,438 & 2,930,676 & 45,453,114\\
+
+C11 & 2,464 & 294,888,169 & 294,887,637 & 532 & 41,942,535 & 2,949,004 & 44,891,539\\
+
+C12 & 2,460 & 293,053,943 & 293,053,230 & 713 & 42,522,438 & 2,930,676 & 45,453,114\\
+
+\end{longtable}\endgroup
+
+For C10, 293,053,946 mWh sent equals 293,053,233 mWh received plus 713 mWh of ledger loss. The integer settlement applies rounding to each trade, so aggregate integer quantities need not equal a continuous total rounded once. Buyer payment 45.453114 USD equals seller credit 42.522438 USD plus network charge 2.930676 USD. Three C12 settlements differ from C10 by one mWh each in sent and received energy, with unchanged fee and payment. This is distinct from identical canonical optimizer decisions.
+
+\Needspace{8\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/delivery/c12_rounding_differences.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrr@{}}
+
+\caption{All three C12 versus C10 settlement rounding differences (integer units).}\\
+
+\toprule
+Trade ordinal & $\Delta$ sent (mWh) & $\Delta$ received (mWh) & $\Delta$ loss (mWh) & $\Delta$ seller & $\Delta$ fee & $\Delta$ payment\\
+\midrule\endfirsthead
+
+\multicolumn{7}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Trade ordinal & $\Delta$ sent (mWh) & $\Delta$ received (mWh) & $\Delta$ loss (mWh) & $\Delta$ seller & $\Delta$ fee & $\Delta$ payment\\
+\midrule\endhead
+
+\midrule\multicolumn{7}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+1 & -1 & -1 & 0 & 0 & 0 & 0\\
+
+2 & -1 & -1 & 0 & 0 & 0 & 0\\
+
+3 & -1 & -1 & 0 & 0 & 0 & 0\\
+
+\end{longtable}\endgroup
+
+\Needspace{8\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/delivery/gas_by_phase.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrr@{}}
+
+\caption{Pre-delivery versus post-delivery gas and transaction latencies (real nominal service traces).}\\
+
+\toprule
+Phase & Transactions & Intervals & Total gas & Gas/interval & Mean tx (ms) & p95 tx (ms)\\
+\midrule\endfirsthead
+
+\multicolumn{7}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Phase & Transactions & Intervals & Total gas & Gas/interval & Mean tx (ms) & p95 tx (ms)\\
+\midrule\endhead
+
+\midrule\multicolumn{7}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+pre delivery plan & 2,880 & 2,880 & 594,332,808 & 206365.5583 & 806.19 & 966.21\\
+
+post delivery batch & 192 & 2,880 & 46,687,548 & 16210.9542 & 945.55 & 1047.21\\
+
+combined excluding deployment & 3,072 & 2,880 & 641,020,356 & 222576.5125 & -- & --\\
+
+\end{longtable}\endgroup
+
+\noindent{\footnotesize Combined gas excludes deployment. A combined transaction latency is not formed by adding stage percentiles.\par}
+
+\Needspace{9\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/delivery/c12_offline_batch_checks.csv}; \path{results_targeted/delivery/c12_rounding_differences.csv}; \path{results_targeted/delivery/ledger_by_case.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}L{12cm}L{11cm}@{}}
+
+\caption{Offline verification of all nominal batches.}\\
+
+\toprule
+Check & Observed value\\
+\midrule\endfirsthead
+
+\multicolumn{2}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Check & Observed value\\
+\midrule\endhead
+
+\midrule\multicolumn{2}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+Reconstructed batches / IPFS identifiers & 192 / 192\\
+
+Interval records / verified paths & 2880 / 2880\\
+
+Pre-delivery plan intervals & 2880\\
+
+Ledger trades across C8--C12 & 12,413\\
+
+C12 one-mWh settlement differences vs C10 & 3; all payments identical\\
+
+\end{longtable}\endgroup
+
+\subsection{Computational scalability}
+
+The stored scalability campaign varies the horizon, number of sites or scenario count one at a time, with three solves per setting. Wall times are measured MPC solve times, not end-to-end service latency. At 20 sites the p95 solve wall time is 5.914 s, maximum 5.941 s and peak traced Python memory about 47.3 MiB; these observations are specific to the recorded synthetic test and local environment.
+
+\Needspace{13\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_tsg_extension/scalability/scalability_summary.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrrrr@{}}
+
+\caption{All scalability settings and measured computational requirements.}\\
+
+\toprule
+Study & Sites & Scenarios & Horizon & Successes & Mean (ms) & p95 (ms) & Max (ms) & Memory (MiB) & Variables & Equalities & Inequalities\\
+\midrule\endfirsthead
+
+\multicolumn{12}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Study & Sites & Scenarios & Horizon & Successes & Mean (ms) & p95 (ms) & Max (ms) & Memory (MiB) & Variables & Equalities & Inequalities\\
+\midrule\endhead
+
+\midrule\multicolumn{12}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+horizon & 5 & 30 & 4 & 3 & 657.81 & 702.83 & 705.62 & 6.44 & 6,672 & 2,790 & 1,830\\
+
+horizon & 5 & 30 & 8 & 3 & 1570.27 & 1673.98 & 1687.52 & 11.77 & 12,672 & 4,110 & 2,430\\
+
+horizon & 5 & 30 & 12 & 3 & 2175.36 & 2264.68 & 2278.30 & 17.08 & 18,672 & 5,430 & 3,030\\
+
+microgrids & 5 & 30 & 8 & 3 & 1127.28 & 1175.00 & 1179.91 & 11.91 & 12,672 & 4,110 & 2,430\\
+
+microgrids & 10 & 30 & 8 & 3 & 2559.58 & 2693.14 & 2702.98 & 23.59 & 25,312 & 7,980 & 4,830\\
+
+microgrids & 20 & 30 & 8 & 3 & 5725.62 & 5913.72 & 5940.70 & 47.28 & 50,592 & 15,720 & 9,630\\
+
+scenarios & 5 & 10 & 8 & 3 & 445.30 & 472.33 & 474.67 & 3.19 & 4,252 & 1,350 & 810\\
+
+scenarios & 5 & 20 & 8 & 3 & 942.61 & 951.81 & 951.84 & 7.16 & 8,462 & 2,730 & 1,620\\
+
+scenarios & 5 & 30 & 8 & 3 & 1401.62 & 1434.49 & 1437.52 & 11.77 & 12,672 & 4,110 & 2,430\\
+
+scenarios & 5 & 50 & 8 & 3 & 2507.42 & 2593.10 & 2607.39 & 22.92 & 21,092 & 6,870 & 4,050\\
+
+\end{longtable}\endgroup
+
+\Needspace{6\baselineskip}\section{Virtual communication fault and audit-receipt experiments}
+
+The fault campaign uses seed 20261024 and 30 trials of 24 attempts per condition. Base message latency is 8 ms with 3-ms jitter, 5-ms spacing, fault fraction 0.20, injected delay 75--250 ms, duplicate gap 1 ms, 100-ms retry back-off and at most two retries. Recovery times are 900, 800, 700 and 1400 ms for broker/network, publisher, subscriber and node faults. A 1000-ms deadline is measured from the earlier scheduled seller/buyer publication to the later accepted observation. Latencies are virtual-clock results, not measured MQTT, radio, validator or field failure times. Exposed subsets comprise those attempts directly affected by injection rather than all attempts in a condition.
+
+\Needspace{13\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/delivery/fault_latency_and_recovery.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrrr@{}}
+
+\caption{Communication fault campaign: completion and virtual latency for all attempts.}\\
+
+\toprule
+Condition & Attempts & Completed & On time & On time (\%) & Late & Retries & Recovered & Mean (ms) & p95 (ms) & Max (ms)\\
+\midrule\endfirsthead
+
+\multicolumn{11}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Condition & Attempts & Completed & On time & On time (\%) & Late & Retries & Recovered & Mean (ms) & p95 (ms) & Max (ms)\\
+\midrule\endhead
+
+\midrule\multicolumn{11}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+no fault control & 720 & 720 & 720 & 100.00 & 0 & 0 & 0 & 14.51 & 16.0 & 16.0\\
+
+communication delay & 720 & 720 & 720 & 100.00 & 0 & 264 & 240 & 162.23 & 516.0 & 573.0\\
+
+packet loss & 720 & 720 & 720 & 100.00 & 0 & 300 & 267 & 143.09 & 433.0 & 454.0\\
+
+message duplication & 720 & 720 & 720 & 100.00 & 0 & 0 & 0 & 14.47 & 16.0 & 16.0\\
+
+message reordering & 720 & 720 & 720 & 100.00 & 0 & 150 & 141 & 90.29 & 442.0 & 529.0\\
+
+broker network interruption & 720 & 720 & 540 & 75.00 & 180 & 300 & 180 & 301.36 & 1164.0 & 1164.0\\
+
+publisher failure & 720 & 720 & 685 & 95.14 & 35 & 61 & 61 & 101.06 & 998.0 & 1153.0\\
+
+subscriber failure & 720 & 720 & 640 & 88.89 & 80 & 300 & 274 & 374.13 & 1034.0 & 1058.0\\
+
+node failure & 720 & 720 & 404 & 56.11 & 316 & 316 & 316 & 739.58 & 1737.0 & 1754.0\\
+
+\end{longtable}\endgroup
+
+\Needspace{13\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/delivery/fault_latency_and_recovery.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrr@{}}
+
+\caption{Directly exposed attempts: completion and virtual latency (condition-specific denominator).}\\
+
+\toprule
+Condition & Subset & Attempts & Completed & On time & On time (\%) & Retries & Recovered & Mean (ms) & p95 (ms)\\
+\midrule\endfirsthead
+
+\multicolumn{10}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Condition & Subset & Attempts & Completed & On time & On time (\%) & Retries & Recovered & Mean (ms) & p95 (ms)\\
+\midrule\endhead
+
+\midrule\multicolumn{10}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+no fault control & directly affected & 0 & 0 & 0 & -- & 0 & 0 & -- & --\\
+
+communication delay & directly affected & 269 & 269 & 269 & 100.00 & 264 & 240 & 409.93 & 539.0\\
+
+packet loss & directly affected & 267 & 267 & 267 & 100.00 & 300 & 267 & 361.22 & 446.0\\
+
+message duplication & directly affected & 278 & 278 & 278 & 100.00 & 0 & 0 & 14.37 & 16.0\\
+
+message reordering & directly affected & 268 & 268 & 268 & 100.00 & 150 & 141 & 218.30 & 484.0\\
+
+broker network interruption & directly affected & 180 & 180 & 0 & 0.00 & 300 & 180 & 1161.83 & 1164.0\\
+
+publisher failure & directly affected & 61 & 61 & 26 & 42.62 & 61 & 61 & 1036.59 & 1141.0\\
+
+subscriber failure & directly affected & 274 & 274 & 194 & 70.80 & 300 & 274 & 959.43 & 1051.0\\
+
+node failure & directly affected & 316 & 316 & 0 & 0.00 & 316 & 316 & 1666.57 & 1747.0\\
+
+\end{longtable}\endgroup
+
+\Needspace{13\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/delivery/fault_latency_and_recovery.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrr@{}}
+
+\caption{Gateway message rejection and recovery, all trials by condition.}\\
+
+\toprule
+Condition & Undelivered messages & Duplicate rejects & Order rejects & Primary completed & Recovered & Incomplete\\
+\midrule\endfirsthead
+
+\multicolumn{7}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Condition & Undelivered messages & Duplicate rejects & Order rejects & Primary completed & Recovered & Incomplete\\
+\midrule\endhead
+
+\midrule\multicolumn{7}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+no fault control & 0 & 0 & 0 & 720 & 0 & 0\\
+
+communication delay & 0 & 0 & 264 & 480 & 240 & 0\\
+
+packet loss & 300 & 0 & 0 & 453 & 267 & 0\\
+
+message duplication & 0 & 300 & 0 & 720 & 0 & 0\\
+
+message reordering & 0 & 0 & 150 & 579 & 141 & 0\\
+
+broker network interruption & 300 & 0 & 0 & 540 & 180 & 0\\
+
+publisher failure & 61 & 0 & 0 & 659 & 61 & 0\\
+
+subscriber failure & 300 & 0 & 0 & 446 & 274 & 0\\
+
+node failure & 316 & 0 & 0 & 404 & 316 & 0\\
+
+\end{longtable}\endgroup
+
+All 6480 attempts complete under the bounded recovery model; 5869 (90.57\%) meet one second. There are 1691 retries and 1479 recovered attempts. Broker and node faults have only 75.00\% and 56.11\% overall on-time completion, respectively, and no directly exposed attempt in these two conditions completes on time. Eventual completion under these assumed recovery windows is not evidence of arbitrary outage tolerance.
+
+\subsection{Batch receipt replay}
+
+The separate virtual experiment replays 192 archived IPFS and Besu service-time pairs under seven conditions. The nominal batch-ready-to-receipt target is 1 s, retries occur at 1.1 and 2.2 s, and the cutoff is 3.2 s. The simulation assumes zero added readback and acknowledgement duration; write deduplication follows the receipt model. Client acknowledgement and ledger commitment are separate outcomes. A persistent admission outage blocks submission, whereas acknowledgement loss can mask an already committed batch.
+
+\Needspace{11\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/delivery/receipt_summary.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrrr@{}}
+
+\caption{All receipt simulation conditions: acknowledgement and commitment by cutoff.}\\
+
+\toprule
+Condition & Batches & On time & Late ACK & ACK total & Committed & No ACK commit & Pending & Never sent & Retries & p95 ACK (ms)\\
+\midrule\endfirsthead
+
+\multicolumn{11}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Condition & Batches & On time & Late ACK & ACK total & Committed & No ACK commit & Pending & Never sent & Retries & p95 ACK (ms)\\
+\midrule\endhead
+
+\midrule\multicolumn{11}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+control & 192 & 156 & 36 & 192 & 192 & 0 & 0 & 0 & 0 & 1073.77\\
+
+duplicate & 192 & 156 & 36 & 192 & 192 & 0 & 0 & 0 & 0 & 1073.77\\
+
+first ack lost & 192 & 0 & 192 & 192 & 192 & 0 & 0 & 0 & 192 & 1100.00\\
+
+outage broker & 192 & 0 & 192 & 192 & 192 & 0 & 0 & 0 & 192 & 2173.77\\
+
+outage node & 192 & 0 & 156 & 156 & 156 & 0 & 36 & 0 & 384 & 3195.89\\
+
+outage persistent & 192 & 0 & 0 & 0 & 0 & 0 & 0 & 192 & 384 & --\\
+
+all ack lost & 192 & 0 & 0 & 0 & 192 & 192 & 0 & 0 & 384 & --\\
+
+\end{longtable}\endgroup
+
+\Needspace{11\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/delivery/receipt_summary.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrr@{}}
+
+\caption{Receipt simulation write deduplication and readbacks.}\\
+
+\toprule
+Condition & Actual writes & Prevented duplicates & Readbacks & Unresolved client & Mean ACK (ms)\\
+\midrule\endfirsthead
+
+\multicolumn{6}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Condition & Actual writes & Prevented duplicates & Readbacks & Unresolved client & Mean ACK (ms)\\
+\midrule\endhead
+
+\midrule\multicolumn{6}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+control & 192 & 0 & 0 & 0 & 985.51\\
+
+duplicate & 192 & 192 & 0 & 0 & 985.51\\
+
+first ack lost & 192 & 0 & 192 & 0 & 1100.00\\
+
+outage broker & 192 & 0 & 0 & 0 & 2085.51\\
+
+outage node & 192 & 0 & 0 & 36 & 3171.98\\
+
+outage persistent & 0 & 0 & 0 & 192 & --\\
+
+all ack lost & 192 & 0 & 0 & 192 & --\\
+
+\end{longtable}\endgroup
+
+Under control 156 of 192 acknowledgements arrive within one second and all 192 by the cutoff. A 1.4-s node admission outage leaves 36 pending batches. Under persistent admission outage no batch is submitted; under complete acknowledgement loss 192 batches commit with no observed client acknowledgement. No measured live-fault latency is inferred from these simulations.
+
+\Needspace{6\baselineskip}\section{Meter perturbation and proof verification}
+
+The meter experiment uses seed 20261024; six conditions, 30 trials, 24 trade attempts per trial. The configured exposed fraction is 0.35, energy agreement tolerance 5000 ppm with a 5 mWh floor, timestamp tolerance 2 s, calibration bias $-10000$ ppm, noise standard deviation 2500 ppm, clock skew 30 s, and conflicting observation delta 15000 ppm. The original plan cap is enforced independently of the endpoint agreement test. Both shared simulated errors and copied redundant readings can limit identification of a physically wrong but mutually consistent observation. The authoritative integer reference is an emulator value, not a certified meter reading.
+
+\Needspace{10\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/delivery/meter_denominators.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrrr@{}}
+
+\caption{All meter conditions; error summaries are conditional on settled attempts.}\\
+
+\toprule
+Condition & Attempts & Settled & Rejected & Acceptance (\%) & Tolerance rejects & Cap rejects & MAE & Signed mean & p95 abs. & Max abs.\\
+\midrule\endfirsthead
+
+\multicolumn{11}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Condition & Attempts & Settled & Rejected & Acceptance (\%) & Tolerance rejects & Cap rejects & MAE & Signed mean & p95 abs. & Max abs.\\
+\midrule\endhead
+
+\midrule\multicolumn{11}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+perfect meter control & 720 & 720 & 0 & 100.00 & 0 & 0 & 0.000 & 0.000 & 0.00 & 0.00\\
+
+calibration bias & 720 & 480 & 240 & 66.67 & 240 & 0 & 0.000 & 0.000 & 0.00 & 0.00\\
+
+measurement noise & 720 & 593 & 127 & 82.36 & 9 & 118 & 5.351 & -5.351 & 30.00 & 478.00\\
+
+clock skew & 720 & 480 & 240 & 66.67 & 0 & 0 & 0.000 & 0.000 & 0.00 & 0.00\\
+
+measurement dropout & 720 & 480 & 240 & 66.67 & 0 & 0 & 0.000 & 0.000 & 0.00 & 0.00\\
+
+conflicting observations & 720 & 480 & 240 & 66.67 & 0 & 0 & 0.000 & 0.000 & 0.00 & 0.00\\
+
+\end{longtable}\endgroup
+
+\Needspace{15\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/delivery/meter_denominators.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrrrrr@{}}
+
+\caption{Meter denominator and monetary error details for affected and clean subsets.}\\
+
+\toprule
+Condition & Subset & Attempts & Settled & Rejected & Tolerance rejects & Cap rejects & MAE & Signed mean & Refused ref. (mWh)\\
+\midrule\endfirsthead
+
+\multicolumn{10}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Condition & Subset & Attempts & Settled & Rejected & Tolerance rejects & Cap rejects & MAE & Signed mean & Refused ref. (mWh)\\
+\midrule\endhead
+
+\midrule\multicolumn{10}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+perfect meter control & exposed & 0 & 0 & 0 & 0 & 0 & -- & -- & 0\\
+
+perfect meter control & clean & 720 & 720 & 0 & 0 & 0 & 0.000 & 0.000 & 0\\
+
+calibration bias & exposed & 240 & 0 & 240 & 240 & 0 & -- & -- & 29,167,835\\
+
+calibration bias & clean & 480 & 480 & 0 & 0 & 0 & 0.000 & 0.000 & 0\\
+
+measurement noise & exposed & 240 & 113 & 127 & 9 & 118 & 28.080 & -28.080 & 15,857,694\\
+
+measurement noise & clean & 480 & 480 & 0 & 0 & 0 & 0.000 & 0.000 & 0\\
+
+clock skew & exposed & 240 & 0 & 240 & 0 & 0 & -- & -- & 25,033,551\\
+
+clock skew & clean & 480 & 480 & 0 & 0 & 0 & 0.000 & 0.000 & 0\\
+
+measurement dropout & exposed & 240 & 0 & 240 & 0 & 0 & -- & -- & 27,743,878\\
+
+measurement dropout & clean & 480 & 480 & 0 & 0 & 0 & 0.000 & 0.000 & 0\\
+
+conflicting observations & exposed & 240 & 0 & 240 & 0 & 0 & -- & -- & 28,344,122\\
+
+conflicting observations & clean & 480 & 480 & 0 & 0 & 0 & 0.000 & 0.000 & 0\\
+
+\end{longtable}\endgroup
+
+Monetary errors are integer microcurrency units; an MAE reported for accepted observations excludes rejected attempts, not a zero error for rejected energy. Across the entire experiment 3233 of 4320 attempts settle and 1087 are rejected. Among 240 noise-exposed attempts, 113 settle and 127 are rejected. The exposed settled MAE is 28.080 microcurrency units (signed mean $-28.080$), versus 5.351 across all 593 settlements in the noise condition. Refused reference energy is reported to expose the acceptance--error trade-off.
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_targeted/delivery/trial_proof_check.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}llrrr@{}}
+
+\caption{Independent reconstruction and recorded mutation checks by disturbance condition.}\\
+
+\toprule
+Group & Condition & Trial roots & Verified paths & Mutation detections\\
+\midrule\endfirsthead
+
+\multicolumn{5}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Group & Condition & Trial roots & Verified paths & Mutation detections\\
+\midrule\endhead
+
+\midrule\multicolumn{5}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+iot fault & no fault control & 30 & 720 & 30\\
+
+iot fault & communication delay & 30 & 720 & 30\\
+
+iot fault & packet loss & 30 & 720 & 30\\
+
+iot fault & message duplication & 30 & 720 & 30\\
+
+iot fault & message reordering & 30 & 720 & 30\\
+
+iot fault & broker network interruption & 30 & 720 & 30\\
+
+iot fault & publisher failure & 30 & 720 & 30\\
+
+iot fault & subscriber failure & 30 & 720 & 30\\
+
+iot fault & node failure & 30 & 720 & 30\\
+
+meter & perfect meter control & 30 & 720 & 30\\
+
+meter & calibration bias & 30 & 720 & 30\\
+
+meter & measurement noise & 30 & 720 & 30\\
+
+meter & clock skew & 30 & 720 & 30\\
+
+meter & measurement dropout & 30 & 720 & 30\\
+
+meter & conflicting observations & 30 & 720 & 30\\
+
+\end{longtable}\endgroup
+
+All 270 communication-trial roots and 180 meter-trial roots are reconstructed (6480 and 4320 paths, respectively). The stored mutation tests demonstrate integrity checks on digital evidence. These results do not establish that a physical observation was correct.
+
+\subsection{Archived digital mutation controls}
+
+The separate archived mutation matrix is reported with its actual denominators. Zero trials for scheduler-output, meter-observation and settlement mutations mean not executed, rather than successful detection. The meter-disturbance campaign above addresses measurement integrity separately.
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_tsg_extension/tamper/tamper_experiment_summary.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}lrrrrrl@{}}
+
+\caption{Complete archived digital mutation matrix.}\\
+
+\toprule
+Mutation / control & Trials & Detected & Undetected & False positives & False negatives & Layer\\
+\midrule\endfirsthead
+
+\multicolumn{7}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Mutation / control & Trials & Detected & Undetected & False positives & False negatives & Layer\\
+\midrule\endhead
+
+\midrule\multicolumn{7}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+unmodified control & 100 & 0 & 100 & 0 & 0 & canonical commitment\\
+
+pv forecast & 99 & 99 & 0 & 0 & 0 & canonical commitment\\
+
+ev forecast & 99 & 99 & 0 & 0 & 0 & canonical commitment\\
+
+uncertainty bounds & 99 & 99 & 0 & 0 & 0 & canonical commitment\\
+
+scheduler output & 0 & 0 & 0 & 0 & 0 & canonical commitment\\
+
+meter observations & 0 & 0 & 0 & 0 & 0 & canonical commitment\\
+
+settlement & 0 & 0 & 0 & 0 & 0 & canonical commitment\\
+
+configuration hash & 100 & 100 & 0 & 0 & 0 & canonical commitment\\
+
+duplicate commitment & 1 & 1 & 0 & 0 & 0 & commitment uniqueness\\
+
+replay interval & 1 & 1 & 0 & 0 & 0 & interval id uniqueness\\
+
+unmodified merkle control & 2,880 & 0 & 2,880 & 0 & 0 & merkle proof\\
+
+corrupt merkle sibling & 2,880 & 2,880 & 0 & 0 & 0 & merkle proof\\
+
+reverse merkle orientation & 2,880 & 2,880 & 0 & 0 & 0 & merkle proof\\
+
+\end{longtable}\endgroup
+
+\Needspace{6\baselineskip}\section{Reproducibility and validation record}
+
+The final reviewer package separates original, retained and targeted evidence. Its manifest covers every delivered file except itself; verify exact membership and SHA-256 hashes before generating outputs. The current reviewer verifier performs fresh read-only checks using the supplied records. The earlier 927-record source audit relates to the superseded working archive, not the membership of this curated delivery. The final documentation update does not alter scientific source, configurations, datasets or numerical results, and does not repeat training, optimisation, live service deployments or physical experiments.
+
+\Needspace{15\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{MANIFEST.sha256}; \path{docs/reviewer_package/final_results_verification.log}; historical \path{results_targeted/integrity/current_checks.csv}.\par}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}L{5.4cm}L{1.5cm}L{17cm}@{}}
+
+\caption{Current package integrity and experiment verification record.}\\
+
+\toprule
+Check & Result & Observation\\
+\midrule\endfirsthead
+
+\multicolumn{3}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Check & Result & Observation\\
+\midrule\endhead
+
+\midrule\multicolumn{3}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+Reviewer package & PASS & Exact delivered file membership and SHA-256 checked with the current reviewer verifier; see manifest.\\
+
+Original source audit & Recorded & The historical 927-record source check refers to an earlier working archive, not the final package.\\
+
+EV benchmark & PASS & All dependency and artifact hashes, run-time source tree and six confusion matrices\\
+
+AC screening & PASS & Six feasible binding cases and 1,008 chronological states including service failures\\
+
+Operating comparisons & PASS & Nominal input digests, 72-hour IEEE 33-bus window and four matching rules at two prices\\
+
+Risk and statistical units & PASS & Ten reconciled local calendars, 30 paired normal days, ten seeds, 20 reference forecast files\\
+
+Delivery and auditing & PASS & 12,413 trades, 192 archived C12 batches, 1,344 simulated receipt exposures\\
+
+synchronized replay & PASS & 2880 slots per case, 19 scored sessions, zero overlapping IDs\\
+
+native 2020 & PASS & 1488 slots per case, 14 scored sessions, zero overlapping IDs\\
+
+Stress and market & PASS & 40 C10 dispatches, 140 stress pairs and 70 matched market pairs\\
+
+Reviewer study validation & PASS & 23 checks and evidence digests\\
+
+Plots & PASS & 20 full PNG decodes and 10 PDF header and trailer checks\\
+
+Software regression & Recorded & Original run: 291 passed, 5 skipped; not repeated in the final documentation update.\\
+
+\end{longtable}\endgroup
+
+\Needspace{5\baselineskip}
+
+{\footnotesize\noindent\textit{Evidence:} \path{results_reviewer_revision/REVIEWER_REVISION_VALIDATION.csv}.\par}
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}L{2cm}L{1.4cm}L{10.5cm}L{10.8cm}@{}}
+
+\caption{All 23 stored evidence validation checks.}\\
+
+\toprule
+Check ID & Passed & Requirement & Recorded observation\\
+\midrule\endfirsthead
+
+\multicolumn{4}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Check ID & Passed & Requirement & Recorded observation\\
+\midrule\endhead
+
+\midrule\multicolumn{4}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+NET-01 & Yes & Every congestion case is initially feasible and the unscreened trade is binding. & 6 cases; violations=[1, 4, 4, 1, 2, 3]\\
+
+NET-02 & Yes & Sequential and corrective schedules are feasible after screening. & all post-dispatch states feasible\\
+
+NET-03 & Yes & EV service is preserved under every trade reduction. & all service flags true\\
+
+NET-04 & Yes & AC numerical energy residual stays within the declared tolerance. & max=0.000000253 kWh; tolerance=1e-05 kWh\\
+
+NET-05 & Yes & The corrective benchmark strictly improves accepted energy in every case and exposes the sequential cost penalty. & strict improvements=6; penalty range=0.168--6.000\%\\
+
+NET-06 & Yes & Metadata forbids presenting the corrective search as a global AC-OPF certificate. & The reported gap is the observed penalty relative to a deterministic AC-feasible corrective redispatch search; it is not a certified global AC-OPF optimality gap.\\
+
+IOT-01 & Yes & Every requested IoT fault class has nonzero exposure and at least the configured trials. & conditions=8; minimum exposures=61\\
+
+IOT-02 & Yes & All terminal records verify and all injected mutation controls are detected. & verified proofs=6480; mutation controls=270\\
+
+IOT-03 & Yes & Energy and financial accounting remain exact under injected faults. & zero energy-identity and settlement-balance failures\\
+
+MTR-01 & Yes & Every imperfect-meter class is exercised with nonzero exposure. & conditions=5; exposures each=[np.int64(240)]\\
+
+MTR-02 & Yes & No observation outside the declared settlement rules is falsely accepted. & false accepts=0\\
+
+MTR-03 & Yes & Every meter record retains valid proof and accounting identities. & records=4320; all proof/identity flags true\\
+
+IOT-04 & Yes & Metadata identifies software injection and virtual, not measured, latency. & deterministic software fault injection over authoritative C10 records; deterministic virtual clock not measured MQTT or HIL latency\\
+
+EV-01 & Yes & The fixed reference, four alternatives and the selected policy have matching artifact digests. & models=6, manifest checks=True\\
+
+EV-02 & Yes & Each model covers all five microgrids and all eight horizons exactly once. & cells=240\\
+
+EV-03 & Yes & Source days are disjoint and validation scores determine threshold and model selection before testing. & shared dates=0, lineage=True, chronological=True, validation selection=True\\
+
+EV-04 & Yes & Test cohorts agree and reported scores reconcile with cell-level confusion counts regardless of direction. & rows per model=115020, positive target labels=1232\\
+
+EV-05 & Yes & Paired day-cluster intervals cover every candidate and metric against the fixed reference. & paired rows=15\\
+
+SYN-01 & Yes & The solar proxy uses the complete native-row calendar under an assumed clock. & solar slots=2880, assumed fixed UTC-8\\
+
+SYN-02 & Yes & The two exploratory replay cases meet EV deadlines, network and balance checks. & cases=2, max balance error=2.01e-14\\
+
+SYN-03 & Yes & Exploratory pairing only, without a verified solar site or clock, co-metering or HIL. & exploratory calendar pairing\\
+
+SYN-04 & Yes & Native source IDs and times must be disjoint before resampling or grid alignment. & history=68, scored=19, overlap=0, last raw departure=2018-12-21 22:50:15+00:00\\
+
+SYN-05 & Yes & Both cases include each Pacific calendar date exactly once. & local date count=30, daily rows=60\\
+
+\end{longtable}\endgroup
+
+The 23 checks in Table S58 are the recorded study gates, not a fresh rerun of those experiments. NET-03 refers to the six initially feasible binding cases, not the separate restricted-grid chronological service experiments; the latter retain their observed service failures. The recorded software regression reports 291 passed and 5 skipped. A Solidity 0.8.24 compiler-dependent check and four live-service checks were skipped; this does not constitute a fresh verification of unavailable service or compiler dependencies. The nominal live-service evidence is retained separately.
+
+\subsection{Reproduction commands}
+
+Extract the final ZIP with a ZIP64-capable tool and start in the \path{SVTChain/} root. Verify the clean delivery before creating new files inside it. First run the integrity check (standard library only). Then use Python 3.12 with the pinned scientific dependencies for the read-only evidence checks. Use a separate working copy for any experiment or figure regeneration. Historical full-archive or builder verification commands are not entry points for this curated copy; optional targeted software tests and live-testbed prerequisites are explained in \path{README_BUILD.md}.
+
+\begin{verbatim}
+python scripts/verify_reviewer_package.py --manifest-only
+python3.12 -m venv ../svt-env
+. ../svt-env/bin/activate
+python -m pip install -r requirements.lock
+export PYTHONPATH="$PWD/src"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+export MPLBACKEND=Agg PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
+unset OBJECTIVE3_CONFIG_ROOT
+python scripts/verify_reviewer_package.py --results-only
+\end{verbatim}
+
+\Needspace{12\baselineskip}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}L{5.5cm}L{18.5cm}@{}}
+
+\caption{Reproduction entry points and supporting files.}\\
+
+\toprule
+Study & Commands / artifact location\\
+\midrule\endfirsthead
+
+\multicolumn{2}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Study & Commands / artifact location\\
+\midrule\endhead
+
+\midrule\multicolumn{2}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+Network binding and chronology & \path{scripts/14_run_network_optimality_revision.py}; \path{scripts/14b_network_service.py}; \path{scripts/14c_verify_network.py}\\
+
+EV diagnostic & \path{scripts/16_run_ev_event_revision.py} (with --force in a working copy); \path{scripts/verify_ev_diagnostic.py}\\
+
+Native-time replays & \path{scripts/17_run_synchronized_replay_revision.py}; \path{scripts/check_r06.py}; \path{scripts/targeted/native_2020.py}; \path{scripts/targeted/verify_native_2020.py}\\
+
+Stress and market & \path{scripts/targeted/train_reference.py} --run-stress; \path{scripts/novelty/21_targeted_stress.py} --seed SEED --force (remaining nine seeds); \path{scripts/novelty/22_verify_targeted_stress.py}; \path{scripts/targeted/replay_market.py}\\
+
+Local cost/statistics & \path{scripts/targeted/reprice_risk.py}; \path{scripts/targeted/verify_statistics.py}; \path{scripts/novelty/12_run_risk_statistics.py} (arguments in build guide)\\
+
+Network extension and matched controls & \path{scripts/targeted/extend_ieee33.py}; \path{scripts/targeted/operating_checks.py}; \path{scripts/targeted/comparator.py}; \path{scripts/targeted/comparator_check.py}\\
+
+Audit and receipt replay & \path{scripts/targeted/audit_delivery.py}; \path{scripts/targeted/replay_audit_receipts.py}\\
+
+Virtual fault and meter study (optional rerun) & \path{scripts/15_run_iot_meter_robustness_revision.py}; explicit config and new output directory in \path{README_BUILD.md}\\
+
+October replay figure (presentation only) & \path{scripts/plot_reviewer_native_2020.py}; original daily CSV unchanged; PDF and PNG in \path{supplement/figures/}\\
+
+Read-only final package verification & \path{scripts/verify_reviewer_package.py} --manifest-only and --results-only; setup in \path{README_BUILD.md}\\
+
+Experiment regeneration (working copy) & \path{scripts/18_validate_reviewer_revision.py}; commands and limitations in \path{README_BUILD.md}\\
+
+\end{longtable}\endgroup
+
+\clearpage
+
+\subsection{Row-level evidence and verification pointers}
+
+The embedded tables report the detailed study outcomes. Raw records and metadata for independent verification are retained in the project. The following pointers identify the exact locations; paths are package-relative rather than references to public download URLs. Access to the code and eligible data must be arranged through the manuscript submission materials. Underlying data and historical identifiers require appropriate redistribution permissions.
+
+\Needspace{12\baselineskip}
+
+\begingroup\small\setlength{\tabcolsep}{4pt}
+
+\begin{longtable}{@{}L{5.4cm}L{18.5cm}@{}}
+
+\caption{Evidence index for reproducibility.}\\
+
+\toprule
+Evidence & Project-relative records\\
+\midrule\endfirsthead
+
+\multicolumn{2}{l}{\small\itshape Table \thetable\ (continued)}\\
+\toprule
+Evidence & Project-relative records\\
+\midrule\endhead
+
+\midrule\multicolumn{2}{r}{\footnotesize Continued on next page}\\\endfoot\bottomrule\endlastfoot
+
+Data inputs and manifest & \path{results/final/dataset_inventory.csv}; \path{MANIFEST.sha256}; \path{requirements.lock}; \path{README_BUILD.md}\\
+
+Binding and chronological network & \path{results_reviewer_revision/network/network_optimality_raw.csv}; \path{results_reviewer_revision/network/network_optimality_trade_results.csv}; \path{results_targeted/network/intervals.csv}; \path{results_targeted/network/departures.csv}; \path{results_targeted/network/session_steps.csv}\\
+
+EV diagnostic & \path{results_reviewer_revision/ev_forecasting/ev_event_predictions.csv}; \path{results_reviewer_revision/ev_forecasting/ev_event_session_lineage.csv}; \path{results_reviewer_revision/ev_forecasting/run_metadata.json}\\
+
+Operational and statistical units & \path{results_targeted/statistics/normal_daily_units.csv}; \path{results_targeted/stress/Table_N10_risk_stress_summary.csv}; \path{results_targeted/stress/verification_by_run.csv}; \path{results_targeted/reference/forecast_comparison_by_column.csv}\\
+
+Communication and meter & \path{results_reviewer_revision/iot_meter/iot_fault_transactions.csv}; \path{results_reviewer_revision/iot_meter/iot_fault_events.csv}; \path{results_reviewer_revision/iot_meter/meter_trials.csv}; \path{results_reviewer_revision/iot_meter/run_metadata.json}\\
+
+Native replay & \path{results_reviewer_revision/synchronized_replay/} and \path{results_targeted/native_2020/} (case interval, session, network, settlement, runtime, metadata and manifest files)\\
+
+Receipt and settlement & \path{results_targeted/delivery/receipt_inputs.csv}; \path{results_targeted/delivery/receipt_trials.csv}; \path{results_targeted/delivery/c12_offline_batch_checks.csv}; \path{results_targeted/delivery/meter_decisions.csv}\\
+
+Validation & \path{docs/reviewer_package/final_results_verification.log}; \path{MANIFEST.sha256}; \path{results_reviewer_revision/REVISION_EVIDENCE_MANIFEST.sha256.csv}; \path{results_reviewer_revision/REVIEWER_REVISION_VALIDATION.csv}; historical \path{logs/targeted/pytest_full.log}\\
+
+\end{longtable}\endgroup
+
+\textbf{Interpretation boundary.} The results support the stated interface, network-screening, settlement and audit behaviour under the evaluated conditions. They do not establish universal statistical superiority over external controllers, a certified global AC-OPF bound, co-metered EV--PV performance, physical-meter certification, or measured live-fault resilience. The archived source and settings allow the tested procedures to be reproduced within the stated assumptions.
+
+\end{document}

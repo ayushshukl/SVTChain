@@ -1,0 +1,8 @@
+quantity,paired_rows,max_abs_diff_kwh,integer_mwh_differences
+scheduled_kwh,14400,0.0,0
+planned_buy_kwh,14400,0.0,0
+planned_sell_kwh,14400,0.0,0
+grid_import_kwh,14400,4.1359030627651384e-25,0
+pv_used_kwh,14400,0.0,0
+p2p_sent_kwh,14400,0.0,0
+p2p_delivered_kwh,14400,4.440892098500626e-16,0

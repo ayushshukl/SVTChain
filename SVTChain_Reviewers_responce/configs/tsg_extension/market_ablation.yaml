@@ -1,0 +1,30 @@
+{
+  "schema_version": "objective3.tsg-market-ablation.v1",
+  "cases": [
+    "C9_SCENARIO_CVAR_MPC",
+    "C10_DC_JOINT_RISK_P2P"
+  ],
+  "stress_scenarios": [
+    "normal",
+    "midday_cloud_drop",
+    "arrival_burst",
+    "low_pv_high_ev",
+    "forecast_error_congestion",
+    "ev_surge_low_pv",
+    "outage_forecast_error"
+  ],
+  "seeds": [
+    20260812,
+    20260813,
+    20260814,
+    20260815,
+    20260816,
+    20260817,
+    20260818,
+    20260819,
+    20260820,
+    20260821
+  ],
+  "evaluation_days": 3,
+  "numeric_tolerance_kwh": 1e-08
+}

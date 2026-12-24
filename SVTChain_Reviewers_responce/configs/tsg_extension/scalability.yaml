@@ -1,0 +1,37 @@
+{
+  "schema_version": "objective3.tsg-scalability.v1",
+  "seed": 20260812,
+  "slot_minutes": 15,
+  "sessions_per_microgrid": 4,
+  "repetitions": 3,
+  "microgrid_study": {
+    "microgrids": [
+      5,
+      10,
+      20
+    ],
+    "scenarios": 30,
+    "horizon": 8
+  },
+  "scenario_study": {
+    "microgrids": 5,
+    "scenarios": [
+      10,
+      20,
+      30,
+      50
+    ],
+    "horizon": 8
+  },
+  "horizon_study": {
+    "microgrids": 5,
+    "scenarios": 30,
+    "horizon": [
+      4,
+      8,
+      12
+    ]
+  },
+  "runtime_gate_seconds": 900.0,
+  "strong_runtime_target_seconds": 90.0
+}

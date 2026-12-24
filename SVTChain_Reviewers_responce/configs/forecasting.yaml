@@ -1,0 +1,16 @@
+{
+  "schema_version": "objective3.forecasting.v1",
+  "reported_horizon_minutes": [15, 30, 60],
+  "scheduler_horizon_steps": [1, 2, 3, 4, 5, 6, 7, 8],
+  "models": ["persistence", "seasonal_persistence", "ridge", "random_forest"],
+  "operational_pv_model": "ridge",
+  "operational_ev_model": "ridge",
+  "validation_fraction": 0.20,
+  "minimum_training_rows": 384,
+  "random_seed": 20260812,
+  "source_partition_policy": "chronological_source_day_holdout_v2",
+  "ev_source_holdout_fraction": 0.30,
+  "ev_history_days": 365,
+  "pv_scored_source_window": "native_dates_matching_evaluation_window",
+  "daylight_ghi_threshold_wm2": 20.0
+}

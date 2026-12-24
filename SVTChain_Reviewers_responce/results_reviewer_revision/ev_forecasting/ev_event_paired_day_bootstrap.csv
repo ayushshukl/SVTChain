@@ -1,0 +1,16 @@
+candidate_model,baseline_model,metric,bootstrap_replicates,cluster_count,estimate_mean,ci_lower,ci_upper,confidence,paired_cluster_policy
+balanced_hgb_platt,legacy_hgb_fixed_0p5,f1_difference,1000,30,0.08809658272717169,0.05734419459866298,0.11757661871475643,0.95,target_local_day
+balanced_hgb_platt,legacy_hgb_fixed_0p5,recall_difference,1000,30,0.30208795221744744,0.23522642721861473,0.36725863032116346,0.95,target_local_day
+balanced_hgb_platt,legacy_hgb_fixed_0p5,brier_reduction,1000,30,0.00017337206733390894,-7.253314929385632e-06,0.0003488247601185941,0.95,target_local_day
+balanced_logistic_platt,legacy_hgb_fixed_0p5,f1_difference,1000,30,0.03028920069789541,0.00217649126211613,0.055243243344632306,0.95,target_local_day
+balanced_logistic_platt,legacy_hgb_fixed_0p5,recall_difference,1000,30,0.2688638864283536,0.21041072019525114,0.32895848150782364,0.95,target_local_day
+balanced_logistic_platt,legacy_hgb_fixed_0p5,brier_reduction,1000,30,0.00013980788010017865,-5.7501562992917555e-05,0.00035040528746694595,0.95,target_local_day
+balanced_random_forest_platt,legacy_hgb_fixed_0p5,f1_difference,1000,30,0.08092637777231085,0.05417526601140652,0.10694482839998996,0.95,target_local_day
+balanced_random_forest_platt,legacy_hgb_fixed_0p5,recall_difference,1000,30,0.13815919851613875,0.10774610678531703,0.17101226993865032,0.95,target_local_day
+balanced_random_forest_platt,legacy_hgb_fixed_0p5,brier_reduction,1000,30,0.00015871160300813035,-9.721716154292834e-06,0.00034055255406122067,0.95,target_local_day
+seasonal_climatology_platt,legacy_hgb_fixed_0p5,f1_difference,1000,30,0.02461957769278493,0.002900519688765865,0.0497110130894666,0.95,target_local_day
+seasonal_climatology_platt,legacy_hgb_fixed_0p5,recall_difference,1000,30,0.09120029011079475,0.05261787280701755,0.13312800213485143,0.95,target_local_day
+seasonal_climatology_platt,legacy_hgb_fixed_0p5,brier_reduction,1000,30,3.4791217608506084e-05,-0.0001582975749598527,0.00023544606258964532,0.95,target_local_day
+validation_selected_ensemble,legacy_hgb_fixed_0p5,f1_difference,1000,30,0.08149869596995697,0.056698383772972774,0.10532526475927566,0.95,target_local_day
+validation_selected_ensemble,legacy_hgb_fixed_0p5,recall_difference,1000,30,0.13722301623532127,0.10854582215890045,0.16506410256410256,0.95,target_local_day
+validation_selected_ensemble,legacy_hgb_fixed_0p5,brier_reduction,1000,30,0.0001601701714364635,-1.9107504206694176e-05,0.0003378371440291386,0.95,target_local_day

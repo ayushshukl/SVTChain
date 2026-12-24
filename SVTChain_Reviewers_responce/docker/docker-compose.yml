@@ -1,0 +1,151 @@
+name: objective3-digital-testbed
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0.20
+    container_name: objective3-mosquitto
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto-data:/mosquitto/data
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h 127.0.0.1 -p 1883 -t '$$SYS/broker/version' -C 1 -W 3 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ipfs:
+    image: ipfs/kubo:v0.32.1
+    container_name: objective3-ipfs
+    restart: unless-stopped
+    environment:
+      IPFS_PROFILE: server
+    ports:
+      - "127.0.0.1:4001:4001"
+      - "127.0.0.1:5001:5001"
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ipfs-data:/data/ipfs
+    healthcheck:
+      test: ["CMD", "ipfs", "id"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  besu-1:
+    image: hyperledger/besu:24.12.2
+    container_name: objective3-besu-1
+    restart: unless-stopped
+    command:
+      - --genesis-file=/config/genesis.json
+      - --data-path=/var/lib/besu
+      - --node-private-key-file=/config/keys/node1.key
+      - --p2p-host=0.0.0.0
+      - --p2p-port=30303
+      - --rpc-http-enabled=true
+      - --rpc-http-host=0.0.0.0
+      - --rpc-http-port=8545
+      - --rpc-http-api=ETH,NET,WEB3,QBFT
+      - --rpc-http-cors-origins=*
+      - --host-allowlist=*
+      - --min-gas-price=0
+      - --logging=INFO
+    ports:
+      - "127.0.0.1:8545:8545"
+      - "127.0.0.1:30303:30303"
+    volumes:
+      - ./besu:/config:ro
+      - besu-1-data:/var/lib/besu
+    networks:
+      default:
+        ipv4_address: 172.29.0.11
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8545' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  besu-2:
+    image: hyperledger/besu:24.12.2
+    container_name: objective3-besu-2
+    restart: unless-stopped
+    depends_on:
+      besu-1:
+        condition: service_started
+    command:
+      - --genesis-file=/config/genesis.json
+      - --data-path=/var/lib/besu
+      - --node-private-key-file=/config/keys/node2.key
+      - --p2p-host=0.0.0.0
+      - --p2p-port=30303
+      - --bootnodes=enode://79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8@172.29.0.11:30303
+      - --min-gas-price=0
+      - --logging=INFO
+    volumes:
+      - ./besu:/config:ro
+      - besu-2-data:/var/lib/besu
+    networks:
+      default:
+        ipv4_address: 172.29.0.12
+
+  besu-3:
+    image: hyperledger/besu:24.12.2
+    container_name: objective3-besu-3
+    restart: unless-stopped
+    depends_on:
+      besu-1:
+        condition: service_started
+    command:
+      - --genesis-file=/config/genesis.json
+      - --data-path=/var/lib/besu
+      - --node-private-key-file=/config/keys/node3.key
+      - --p2p-host=0.0.0.0
+      - --p2p-port=30303
+      - --bootnodes=enode://79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8@172.29.0.11:30303
+      - --min-gas-price=0
+      - --logging=INFO
+    volumes:
+      - ./besu:/config:ro
+      - besu-3-data:/var/lib/besu
+    networks:
+      default:
+        ipv4_address: 172.29.0.13
+
+  besu-4:
+    image: hyperledger/besu:24.12.2
+    container_name: objective3-besu-4
+    restart: unless-stopped
+    depends_on:
+      besu-1:
+        condition: service_started
+    command:
+      - --genesis-file=/config/genesis.json
+      - --data-path=/var/lib/besu
+      - --node-private-key-file=/config/keys/node4.key
+      - --p2p-host=0.0.0.0
+      - --p2p-port=30303
+      - --bootnodes=enode://79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8@172.29.0.11:30303
+      - --min-gas-price=0
+      - --logging=INFO
+    volumes:
+      - ./besu:/config:ro
+      - besu-4-data:/var/lib/besu
+    networks:
+      default:
+        ipv4_address: 172.29.0.14
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.29.0.0/24
+
+volumes:
+  mosquitto-data:
+  ipfs-data:
+  besu-1-data:
+  besu-2-data:
+  besu-3-data:
+  besu-4-data:
