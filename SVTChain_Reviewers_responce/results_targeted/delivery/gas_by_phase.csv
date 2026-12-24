@@ -1,4 +1,0 @@
-phase,transactions,control_intervals,total_gas,gas_per_interval,mean_transaction_latency_ms,p95_transaction_latency_ms
-pre_delivery_plan,2880,2880,594332808,206365.55833333332,806.1859743055555,966.21
-post_delivery_batch,192,2880,46687548,16210.954166666666,945.5489880208333,1047.2128
-combined_excluding_deployment,3072,2880,641020356,222576.5125,,
