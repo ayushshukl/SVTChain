@@ -1,0 +1,16 @@
+{
+  "schema_version": "objective3.risk-scheduler.v1",
+  "optimizer": "scipy_highs_scenario_cvar_lp",
+  "scenario_count": 30,
+  "cvar_alpha": 0.95,
+  "cvar_weight": 0.25,
+  "peak_penalty_per_kw": 0.1,
+  "stability_penalty_per_kwh": 0.01,
+  "terminal_margin_kwh": 0.0,
+  "first_stage_nonanticipativity": true,
+  "network_use_penalty_per_kwh": 0.01,
+  "unmet_penalty_per_kwh": 10000.0,
+  "curtailment_penalty_per_kwh": 0.02,
+  "future_ev_slack_penalty_per_kwh": 1.0,
+  "solver_time_limit_seconds": 10.0
+}

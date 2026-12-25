@@ -1,0 +1,25 @@
+The following variables are provided by the NSRDB:
+- Irradiance:
+    - Global Horizontal (ghi)
+    - Direct Normal (dni)
+    - Diffuse (dhi)
+- Clear-sky Irradiance
+- Cloud Type
+- Dew Point
+- Temperature
+- Surface Albedo
+- Pressure
+- Relative Humidity
+- Solar Zenith Angle
+- Precipitable Water
+- Wind Direction
+- Wind Speed
+- Fill Flag
+- Angstrom wavelength exponent (alpha)
+- Aerosol optical depth (aod)
+- Aerosol asymmetry parameter (asymmetry)
+- Cloud optical depth (cld_opd_dcomp)
+- Cloud effective radius (cld_ref_dcomp)
+- cloud_press_acha
+- Reduced ozone vertical pathlength (ozone)
+- Aerosol single-scatter albedo (ssa)

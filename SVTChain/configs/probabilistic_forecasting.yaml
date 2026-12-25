@@ -1,0 +1,29 @@
+{
+  "schema_version": "objective3.probabilistic-forecast.v1",
+  "forecast_engine": "pooled_residual_quantile",
+  "quantiles": [0.1, 0.5, 0.9],
+  "nominal_coverage": 0.9,
+  "calibration_window_days": 45,
+  "ev_calibration_window_days": 90,
+  "pv_training_window_days": 180,
+  "ev_training_window_days": 270,
+  "calibration_fraction": 0.5,
+  "residual_quantile_candidates": [
+    "ridge_residual_quantile",
+    "persistence_residual_quantile"
+  ],
+  "quantile_models_high_compute_optional": [
+    "hist_gradient_boosting_quantile",
+    "gradient_boosting_quantile"
+  ],
+  "event_classifier": "hist_gradient_boosting_classifier",
+  "event_probability_threshold": 0.5,
+  "model_selection_metric": "decision_weighted_pinball",
+  "decision_weight_overforecast_multiplier_pv": 2.0,
+  "decision_weight_underforecast_multiplier_ev": 2.0,
+  "scenario_count": 30,
+  "structured_ev_scenario_enabled": true,
+  "structured_ev_envelope_mode": "maximum_non_double_counting_envelope",
+  "structured_ev_max_power_kw_per_microgrid": 30.0,
+  "random_seed": 20260812
+}

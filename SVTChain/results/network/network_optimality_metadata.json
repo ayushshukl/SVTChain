@@ -1,0 +1,54 @@
+{
+  "all_bases_feasible": true,
+  "all_energy_identities_pass": true,
+  "all_ev_service_preserved": true,
+  "all_full_proposals_binding": true,
+  "all_post_dispatches_feasible": true,
+  "artifact_sha256": {
+    "approved_trade_comparison.pdf": "593fe30942604be30c870b8bdf19bbbc17d1db34444e7db3f97bee3ac039955f",
+    "approved_trade_comparison.png": "e2648e41a88f08cd74231b5f35ccdd3de5d09a8df8d6c452f2dce73e82204feb",
+    "cost_gap_comparison.pdf": "82772f803278c9cc3a55edab7a1650379172acc7ba2876cd9cf0ee3ead81ea5f",
+    "cost_gap_comparison.png": "e114bddf1f5e528f160c75e077d88a341aaa320c30eab300c1c0d1617315cf32",
+    "manuscript_table_network_optimality.csv": "71cc72de8397237b5179a01d74934a4a9a0ced91765a2e7dcf7d766e6ee96d82",
+    "manuscript_table_network_optimality.tex": "e8af11183bb6b252e921b8d4cf9e0945702af123d6e1ddfdd008ac8590d97753",
+    "network_optimality_raw.csv": "fc33cbcada3bfc96b147e1b594de915cfd6f4a4f7b8aa5fb9aee94b486db8d97",
+    "network_optimality_summary.csv": "71cc72de8397237b5179a01d74934a4a9a0ced91765a2e7dcf7d766e6ee96d82",
+    "network_optimality_trade_results.csv": "f79674ac7a549fa20e5708ab3ef6a23eaba267ca50cc61d93f23258d592dcec7"
+  },
+  "config_path": "configs/reviewer_revision_network.yaml",
+  "config_sha256": "70464169a24c66fcde7dc838fd50514a346080fdc7b41ce50686e3d01ff90226",
+  "energy_only_sensitivity": "Both costs on the same selected dispatches with the fee excluded",
+  "evidence_class": "simulated_scaled_replay",
+  "grid_limit_kw_per_scaled_site": 3000.0,
+  "interpretation": "The reported gap is the observed penalty relative to a deterministic AC-feasible corrective redispatch search; it is not a certified global AC-OPF optimality gap.",
+  "limitations": [
+    "balanced three-phase software power flow",
+    "synthetic five-bus interface feeder and standard IEEE-33 benchmark mapping",
+    "scaled replay of one frozen C10 interval",
+    "assumed branch thermal deratings used to create initially feasible binding cases",
+    "corrective priority-order search is not global nonlinear AC optimal power flow"
+  ],
+  "module_sha256": "70ff14d3e65970e15197be238cd5fecaa27b59b84d2d463b456a48bba8dd092b",
+  "objective": "Grid and seller procurement plus the configured network fee per delivered kWh, before ledger rounding",
+  "proposal_fractions": [
+    0.4,
+    0.7,
+    1.0
+  ],
+  "python_version": "3.12.16",
+  "raw_rows": 12,
+  "schema_version": "objective3.reviewer-network-optimality.v1",
+  "source_case": "C10_DC_JOINT_RISK_P2P",
+  "source_csv": "results_transaction_authoritative/intermediate/novelty_network_validated_trades.csv",
+  "source_csv_sha256": "b9c9e5734b99ab35e20afb56ee4a90848b25cf9d7abe4223b860e0d8ea3a5330",
+  "source_timestamp": "2019-01-26 11:15:00-08:00",
+  "strict_corrective_improvement_cases": 6,
+  "summary_rows": 6,
+  "thermal_reserve_a": 0.001,
+  "topologies": [
+    "five_bus",
+    "ieee33"
+  ],
+  "trade_rows": 48,
+  "voltage_reserve_pu": 1e-06
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": "objective3.reviewer-revision-validation.v1",
+  "network_dir": "results_validation/network",
+  "iot_meter_dir": "results_validation/iot_meter",
+  "ev_forecasting_dir": "results_validation/ev_forecasting",
+  "synchronized_replay_dir": "results_validation/synchronized_replay",
+  "output_dir": "results_validation",
+  "network_ac_balance_tolerance_kwh": 0.00001,
+  "minimum_fault_trials_per_condition": 30,
+  "minimum_meter_trials_per_condition": 720,
+  "expected_ev_microgrid_horizon_rows_per_model": 40,
+  "require_all_gates": true
+}

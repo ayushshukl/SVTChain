@@ -1,0 +1,9 @@
+{
+  "schema_version": "objective3.novelty.v1",
+  "profile_name": "dc_jpf_rmpc_full_research",
+  "proposed_case": "C10_DC_JOINT_RISK_P2P",
+  "digital_case": "C12_RISK_DIGITAL_TESTBED",
+  "method_label": "DC-JPF-RMPC",
+  "classification": "full_research_profile",
+  "independent_provenance_review_required": true
+}

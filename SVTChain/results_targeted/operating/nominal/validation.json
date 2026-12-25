@@ -1,0 +1,28 @@
+{
+  "verified_cases": [
+    "C10_DC_JOINT_RISK_P2P",
+    "C11_RISK_ORACLE",
+    "C12_RISK_DIGITAL_TESTBED",
+    "C4_PROPOSED",
+    "C8_PROBABILISTIC_FORECAST",
+    "C9_SCENARIO_CVAR_MPC"
+  ],
+  "source_hashes": {
+    "results/intermediate/case_interval_results.csv": "8a5041210267b13448dd813a0684ce1d3b459de8fd1e1b90e56de36355fdd203",
+    "results_transaction_authoritative/intermediate/novelty_case_interval_results.csv": "db9fcdbcd8046caa252b8a5e38bcfa609112f5bde0b5d125d2690d7ecff44e75",
+    "results_transaction_authoritative/intermediate/novelty_network_validated_trades.csv": "b9c9e5734b99ab35e20afb56ee4a90848b25cf9d7abe4223b860e0d8ea3a5330",
+    "results_transaction_authoritative/intermediate/novelty_settlement.csv": "0e0667fd031f95e37afcfbba899ee065588931eaf55ee21e33a56914a1d6ecc7",
+    "configs/network.yaml": "75a99a211bc0d8642d0e7e714e7dd372f88cbc751b1ac69be8b1509be575e0f6",
+    "results_transaction_authoritative/tables/Table_N06_C1_C4_C8_C12_case_comparison.csv": "eb4c10b3b1ed10fab4b9bfabf6879d0214ec515d19daeda99f22bfd2dfefb00d",
+    "results_targeted/operating/previous_c4_verification.log": "d539587b7292ceb001605d41b1aa962413adad51e99dd6d651844501a6fae494"
+  },
+  "earlier_log": "Historical pinned C4 check. Raw C4 operating rows used directly for new calculations.",
+  "ac_method": "Backward and forward radial sweep on the balanced five-site feeder",
+  "voltage_current_states": 28800,
+  "trade_ledger_links": 12413,
+  "maximum_voltage_error": 7.487455100374518e-12,
+  "maximum_current_error_a": 1.877825726859239e-08,
+  "maximum_ac_balance_residual_kwh": 1.954165995687873e-15,
+  "aggregate_peak_reduction_pct": 8.51428130006796,
+  "grid_cost_change_pct": 4.513665967623237
+}
