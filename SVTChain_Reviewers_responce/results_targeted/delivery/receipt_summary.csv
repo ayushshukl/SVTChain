@@ -1,8 +1,0 @@
-experiment,condition,batches,intervals,deadline_ms,cutoff_ms,on_time,late_acks,acknowledged,committed_by_cutoff,unresolved,committed_without_ack,pending_at_cutoff,never_submitted,total_writes,prevented_duplicate_writes,retries,readbacks,mean_ack_ms,p95_ack_ms
-synthetic_batch_receipt,control,192,2880,1000,3200,156,36,192,192,0,0,0,0,192,0,0,0,985.5115739583333333333333333,1073.7691
-synthetic_batch_receipt,duplicate,192,2880,1000,3200,156,36,192,192,0,0,0,0,192,192,0,0,985.5115739583333333333333333,1073.7691
-synthetic_batch_receipt,first_ack_lost,192,2880,1000,3200,0,192,192,192,0,0,0,0,192,0,192,192,1100,1100
-synthetic_batch_receipt,outage_broker,192,2880,1000,3200,0,192,192,192,0,0,0,0,192,0,192,0,2085.511573958333333333333333,2173.7691
-synthetic_batch_receipt,outage_node,192,2880,1000,3200,0,156,156,156,36,0,36,0,192,0,384,0,3171.982785256410256410256410,3195.8935
-synthetic_batch_receipt,outage_persistent,192,2880,1000,3200,0,0,0,0,192,0,0,192,0,0,384,0,,
-synthetic_batch_receipt,all_ack_lost,192,2880,1000,3200,0,0,0,192,192,192,0,0,192,0,384,0,,

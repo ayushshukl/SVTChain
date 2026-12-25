@@ -1,9 +1,0 @@
-{
-  "schema_version": "objective3.market.v1",
-  "grid_tariff_usd_per_kwh": {"off_peak": 0.12, "shoulder": 0.18, "peak": 0.28},
-  "p2p_discount_fraction": 0.80,
-  "feed_in_tariff_usd_per_kwh": 0.06,
-  "network_charge_usd_per_kwh": 0.01,
-  "fairness_weights": {"deficit": 0.30, "urgency": 0.30, "historical_under_service": 0.25, "forecast_requirement": 0.15}
-}
-
